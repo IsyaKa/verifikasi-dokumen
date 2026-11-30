@@ -29,11 +29,7 @@
       margin: 0 auto;
       border-radius: 8px;
     }
-    #pdf-qr-overlay {
-      touch-action: none;
-      user-select: none;
-    }
-    #pdf-qr-resize-handle {
+    .qr-box-item, .qr-resize-handle {
       touch-action: none;
       user-select: none;
     }
@@ -237,7 +233,7 @@
               <h2 class="text-lg font-extrabold text-slate-900">Input Data Pengesahan & Stempel Surat</h2>
               <span id="form-mode-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-teal-100 text-teal-800">Formulir Kosong (Baru)</span>
             </div>
-            <p class="text-xs text-slate-500 mt-1">Isi metadata surat secara manual, lalu unggah file PDF (opsional) untuk memposisikan & mengatur ukuran QR langsung dengan kursor.</p>
+            <p class="text-xs text-slate-500 mt-1">Isi metadata surat secara manual, lalu unggah file PDF (opsional) untuk memposisikan & menggandakan QR langsung dengan kursor.</p>
           </div>
           <button type="button" onclick="resetFormForNew()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
             Kosongkan Form
@@ -262,7 +258,7 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase">Tanggal & Waktu (WIB) *</label>
                 <button type="button" onclick="setNowWIB()" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">Waktu Sekarang</button>
               </div>
-              <input type="text" id="inp-date" required oninput="syncLiveDocFromForm()" placeholder="30 Nov 2026 16:30:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <input type="text" id="inp-date" required oninput="syncLiveDocFromForm()" placeholder="30 Nov 2026 18:13:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
             </div>
           </div>
 
@@ -284,14 +280,14 @@
             </div>
           </div>
 
-          <!-- 2. UPLOAD SURAT PDF & POSISIKAN QR DENGAN KURSOR -->
+          <!-- 2. UPLOAD SURAT PDF & POSISIKAN / COPY QR DENGAN KURSOR -->
           <div class="pt-4 border-t border-slate-200 space-y-4">
             <div>
               <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 text-teal-700 mb-1">
-                Opsional • Stempel Dokumen Langsung
+                Opsional • Stempel Dokumen Langsung (Multi-QR)
               </span>
-              <h3 class="text-sm font-extrabold text-slate-900">Upload File Surat (.PDF) & Atur Posisi / Ukuran QR dengan Kursor</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Unggah surat PDF Anda, lalu geser kotak QR atau tarik sudut kanan bawah kotak QR untuk memperbesar/memperkecil ukuran QR.</p>
+              <h3 class="text-sm font-extrabold text-slate-900">Upload File Surat (.PDF) & Atur / Copy QR Code</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Unggah surat PDF Anda, geser atau perbesar QR dengan kursor, dan gunakan tombol <strong>Copy QR</strong> jika terdapat lebih dari 1 penandatangan.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -303,16 +299,26 @@
 
             <!-- Kontrol & Pratinjau Interaktif PDF -->
             <div id="pdf-editor-controls" class="hidden space-y-3 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
-              <!-- Toolbar Halaman & Zoom Dokumen PDF -->
-              <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/80">
+              <!-- Toolbar Halaman, Copy QR & Zoom Dokumen PDF -->
+              <div class="flex flex-wrap items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200/80">
                 <div class="flex items-center gap-2">
                   <label class="text-[11px] font-bold text-slate-600 uppercase">Halaman:</label>
                   <select id="pdf-page-select" onchange="renderPdfPreview()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 font-semibold"></select>
                 </div>
 
+                <!-- Tombol Copy / Gandakan QR untuk Multi-Penandatangan -->
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="duplicateSelectedQr()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+                    </svg>
+                    + Copy QR (<span id="lbl-qr-count">1</span>)
+                  </button>
+                </div>
+
                 <!-- Kontrol Zoom In / Zoom Out Dokumen PDF -->
                 <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-bold text-slate-500 uppercase mr-1">Zoom Dokumen:</span>
+                  <span class="text-[11px] font-bold text-slate-500 uppercase mr-1">Zoom:</span>
                   <button type="button" onclick="changePdfZoom(-0.2)" title="Perkecil Tampilan Dokumen" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition cursor-pointer">
                     −
                   </button>
@@ -325,31 +331,27 @@
                 </div>
 
                 <div class="text-[11px] font-semibold text-slate-500">
-                  Ukuran QR: <strong id="lbl-qr-size" class="text-teal-700">75 pt</strong>
+                  Ukuran QR Aktif: <strong id="lbl-qr-size" class="text-teal-700">75 pt</strong>
                 </div>
               </div>
 
               <!-- Petunjuk Kursor -->
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-teal-900 bg-teal-50/90 px-3.5 py-2 rounded-lg border border-teal-200/80">
-                <span>🖱️ <strong>Geser QR:</strong> Klik & tarik kotak QR ke segala arah • ↘️ <strong>Ubah Ukuran QR:</strong> Tarik titik hijau di pojok kanan bawah QR (atau gunakan <em>scroll</em> mouse di atas QR).</span>
+                <span>🖱️ <strong>Geser QR:</strong> Klik & tarik kotak QR • ↘️ <strong>Resize:</strong> Tarik titik sudut kanan bawah (atau <em>scroll</em> mouse) • 📋 <strong>Multi-TTD:</strong> Klik <strong>+ Copy QR</strong> untuk menggandakan QR ke penandatangan ke-2, ke-3, dst.</span>
               </div>
 
-              <!-- Canvas Pratinjau Halaman PDF + Kotak QR Draggable & Resizable (Fixed Horizontal Scroll) -->
+              <!-- Canvas Pratinjau Halaman PDF + Layer Multi-QR Draggable & Resizable -->
               <div class="bg-slate-300/70 p-4 rounded-xl border border-slate-300 overflow-auto max-h-[600px] block text-center">
                 <div id="pdf-canvas-wrapper" class="relative inline-block mx-auto shadow-xl bg-white text-left">
                   <canvas id="pdf-preview-canvas" class="block"></canvas>
-
-                  <!-- Kotak QR Interaktif (Geser + Resize Handle) -->
-                  <div id="pdf-qr-overlay" title="Klik & geser untuk memindahkan posisi QR" class="absolute border-2 border-teal-600 bg-white p-0.5 shadow-md cursor-move group hover:ring-4 hover:ring-teal-500/25">
-                    <img id="pdf-qr-overlay-img" src="" alt="QR Overlay" class="w-full h-full object-contain pointer-events-none" />
-                    <!-- Titik Tarik Sudut Kanan Bawah untuk Resize / Zoom In-Out QR -->
-                    <div id="pdf-qr-resize-handle" title="Tarik untuk memperbesar / memperkecil QR" class="absolute -right-2 -bottom-2 w-4 h-4 rounded-full bg-teal-600 border-2 border-white shadow cursor-nwse-resize hover:scale-125 transition-transform"></div>
+                  <div id="pdf-qr-overlays-layer" class="absolute inset-0 pointer-events-none">
+                    <!-- Kotak-kotak QR interaktif dirender di sini -->
                   </div>
                 </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                <p class="text-[11px] text-slate-500">File PDF ini juga otomatis tersimpan ke menu Riwayat saat Anda klik Simpan & Terbitkan QR Code.</p>
+                <p class="text-[11px] text-slate-500">Semua QR yang ditempatkan otomatis tercetak pada PDF & tersimpan ke menu Riwayat.</p>
                 <button type="button" onclick="exportStampedPdf()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -548,7 +550,7 @@
     const SESSION_USER_KEY = "everify_active_session_v1";
     const HISTORY_KEY = "everify_doc_history_v1";
 
-    // IndexedDB untuk menyimpan file PDF ber-QR tiap riwayat tanpa batas kuota kecil localStorage
+    // IndexedDB untuk menyimpan file PDF ber-QR tiap riwayat
     const PDF_DB_NAME = "everify_cc_pdf_archive_v1";
     const PDF_STORE_NAME = "stamped_pdfs";
 
@@ -576,7 +578,6 @@
           tx.onerror = () => reject(tx.error);
         });
       } catch (e) {
-        console.warn("Gagal menyimpan PDF ke IndexedDB:", e);
         return false;
       }
     }
@@ -611,22 +612,14 @@
       } catch (e) {}
     }
 
-    // State dokumen yang sedang ditampilkan di tab "Hasil Validasi"
     let verifiedDoc = {
       title: "Belum Ada Dokumen Dipilih",
       number: "-",
       date: "-",
       agency: "-",
-      signers: [
-        {
-          name: "-",
-          role: "Penandatangan",
-          signedAt: "-"
-        }
-      ]
+      signers: [{ name: "-", role: "Penandatangan", signedAt: "-" }]
     };
 
-    // State dokumen yang sedang diketik di form "+ Input Surat"
     let draftFormDoc = {
       title: "",
       number: "",
@@ -638,16 +631,14 @@
     let editingHistoryId = null;
     let hasHashData = false;
 
-    // State PDF & Koordinat QR dalam satuan PDF Points (pt) asli
+    // State Multi-QR untuk penempatan manual di PDF
     let uploadedPdfBytes = null;
     let pdfJsDoc = null;
     let pdfRenderScale = 1.2;
     let currentPdfViewport = null;
-    let qrStatePt = {
-      x: 420,
-      y: 650,
-      size: 75
-    };
+    let liveQrDataUrl = "";
+    let qrPlacements = []; // Array of { id, pageNum, x, y, size }
+    let selectedQrId = null;
 
     // ==================== MANAJEMEN AKUN & ROLE ====================
     function getUsersDB() {
@@ -1145,7 +1136,7 @@
     // ==================== INISIALISASI & NAVIGASI ====================
     function initApp() {
       getUsersDB();
-      initQrInteractiveHandlers();
+      initMultiQrInteractiveHandlers();
 
       const hash = window.location.hash;
       if (hash && hash.startsWith("#v=")) {
@@ -1432,7 +1423,7 @@
             <label class="block text-[11px] font-bold text-slate-600 uppercase">Waktu TTE (WIB) *</label>
             <button type="button" onclick="setSignerNowWIB(this)" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">Waktu Sekarang</button>
           </div>
-          <input type="text" required oninput="syncLiveDocFromForm()" placeholder="30 Nov 2026 16:30:00 [WIB]" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <input type="text" required oninput="syncLiveDocFromForm()" placeholder="30 Nov 2026 18:13:00 [WIB]" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
       `;
       container.appendChild(row);
@@ -1448,25 +1439,30 @@
       syncLiveDocFromForm();
     }
 
+    // ==================== MULTI-QR STAMPING PADA PDF ====================
     async function buildStampedPdfBytes(docObj) {
       if (!uploadedPdfBytes) return null;
       const { PDFDocument } = PDFLib;
       const pdfDoc = await PDFDocument.load(uploadedPdfBytes);
       const qrDataUrl = await generateHighResQRDataURL(docObj);
       const qrImage = await pdfDoc.embedPng(qrDataUrl);
+      const pages = pdfDoc.getPages();
 
-      const pageIndex = (parseInt(document.getElementById("pdf-page-select").value, 10) || 1) - 1;
-      const page = pdfDoc.getPages()[pageIndex];
-      const { width, height } = page.getSize();
+      // Gambar setiap kotak QR pada halaman yang sesuai
+      qrPlacements.forEach(item => {
+        const pageIndex = Math.max(0, Math.min(pages.length - 1, (item.pageNum || 1) - 1));
+        const page = pages[pageIndex];
+        const { width, height } = page.getSize();
 
-      const xPos = Math.max(0, Math.min(width - qrStatePt.size, qrStatePt.x));
-      const yPos = Math.max(0, Math.min(height - qrStatePt.size, height - qrStatePt.y - qrStatePt.size));
+        const xPos = Math.max(0, Math.min(width - item.size, item.x));
+        const yPos = Math.max(0, Math.min(height - item.size, height - item.y - item.size));
 
-      page.drawImage(qrImage, {
-        x: xPos,
-        y: yPos,
-        width: qrStatePt.size,
-        height: qrStatePt.size
+        page.drawImage(qrImage, {
+          x: xPos,
+          y: yPos,
+          width: item.size,
+          height: item.size
+        });
       });
 
       return await pdfDoc.save();
@@ -1490,10 +1486,8 @@
         stampedBytes = await buildStampedPdfBytes(completedDoc);
       }
 
-      // 1. Simpan metadata ke Riwayat (menambah entri baru tanpa menimpa dokumen lama)
       const savedRecordId = await saveToHistory(completedDoc, hasUploadedPdf);
 
-      // 2. Jika user mengunggah PDF, arsipkan hasil PDF ber-QR agar bisa didownload kapan saja dari menu Riwayat
       if (hasUploadedPdf && stampedBytes) {
         const safeName = (completedDoc.number || completedDoc.title || "dokumen")
           .replace(/[^a-zA-Z0-9-_]/g, "_")
@@ -1501,17 +1495,12 @@
         await saveStampedPdfToArchive(savedRecordId, stampedBytes, `Dokumen_TTE_${safeName}.pdf`);
       }
 
-      // 3. Tampilkan dokumen yang baru diinput pada tab "Hasil Validasi"
       verifiedDoc = JSON.parse(JSON.stringify(completedDoc));
-
-      // 4. Kosongkan kembali form "+ Input Surat" seperti awal login
       resetFormForNew(true);
-
-      // 5. Pindah ke tampilan Hasil Validasi
       switchMode("verify");
     }
 
-    // ==================== QR ULTRA-HD & ZOOM / DRAG / RESIZE PDF ====================
+    // ==================== QR ULTRA-HD & COPY / DRAG / RESIZE PDF ====================
     function generateHighResQRDataURL(docObj) {
       return new Promise((resolve) => {
         const tempDiv = document.createElement("div");
@@ -1556,9 +1545,8 @@
 
     async function refreshLiveQrOverlay() {
       if (!pdfJsDoc) return;
-      const qrDataUrl = await generateHighResQRDataURL(draftFormDoc);
-      document.getElementById("pdf-qr-overlay-img").src = qrDataUrl;
-      updatePdfOverlayBox();
+      liveQrDataUrl = await generateHighResQRDataURL(draftFormDoc);
+      renderQrOverlays();
     }
 
     async function handlePdfUpload(e) {
@@ -1580,13 +1568,22 @@
         pageSelect.appendChild(opt);
       }
 
-      const firstPage = await pdfJsDoc.getPage(pdfJsDoc.numPages);
+      const targetPage = pdfJsDoc.numPages;
+      const firstPage = await pdfJsDoc.getPage(targetPage);
       const unscaledViewport = firstPage.getViewport({ scale: 1 });
-      qrStatePt = {
-        x: Math.max(20, unscaledViewport.width - 140),
-        y: Math.max(20, unscaledViewport.height - 150),
-        size: 75
-      };
+
+      // Inisialisasi 1 kotak QR pertama di halaman tujuan
+      const initialId = "qr-" + Date.now();
+      qrPlacements = [
+        {
+          id: initialId,
+          pageNum: targetPage,
+          x: Math.max(20, Math.round(unscaledViewport.width * 0.18)),
+          y: Math.max(20, unscaledViewport.height - 150),
+          size: 75
+        }
+      ];
+      selectedQrId = initialId;
 
       pdfRenderScale = 1.2;
       document.getElementById("lbl-pdf-zoom").textContent = `${Math.round(pdfRenderScale * 100)}%`;
@@ -1597,10 +1594,60 @@
       await renderPdfPreview();
     }
 
+    function duplicateSelectedQr(specificId = null) {
+      if (!pdfJsDoc || !currentPdfViewport) return;
+      const currentPageNum = parseInt(document.getElementById("pdf-page-select").value, 10) || 1;
+      const source = qrPlacements.find(q => q.id === (specificId || selectedQrId))
+        || qrPlacements.find(q => q.pageNum === currentPageNum)
+        || qrPlacements[qrPlacements.length - 1];
+
+      const maxPageWidthPt = currentPdfViewport.width / pdfRenderScale;
+      const maxPageHeightPt = currentPdfViewport.height / pdfRenderScale;
+
+      const baseSize = source ? source.size : 75;
+      // Geser ke kanan (untuk TTD sebelah kanan) atau sedikit ke bawah jika mentok kanan
+      let newX = source ? source.x + baseSize + 40 : 120;
+      let newY = source ? source.y : maxPageHeightPt - 150;
+
+      if (newX + baseSize > maxPageWidthPt - 10) {
+        newX = Math.max(20, (source ? source.x - baseSize - 30 : 60));
+        if (newX < 10) {
+          newX = 40;
+          newY = Math.min(maxPageHeightPt - baseSize - 10, newY + 25);
+        }
+      }
+
+      const newId = "qr-" + Date.now() + "-" + Math.floor(10 + Math.random() * 90);
+      qrPlacements.push({
+        id: newId,
+        pageNum: currentPageNum,
+        x: Math.max(0, Math.min(maxPageWidthPt - baseSize, newX)),
+        y: Math.max(0, Math.min(maxPageHeightPt - baseSize, newY)),
+        size: baseSize
+      });
+
+      selectedQrId = newId;
+      renderQrOverlays();
+    }
+
+    function removeQrPlacement(id) {
+      if (qrPlacements.length <= 1) {
+        alert("Minimal harus terdapat 1 QR Code pada dokumen.");
+        return;
+      }
+      qrPlacements = qrPlacements.filter(q => q.id !== id);
+      if (selectedQrId === id) {
+        selectedQrId = qrPlacements[qrPlacements.length - 1].id;
+      }
+      renderQrOverlays();
+    }
+
     function clearUploadedPdf() {
       uploadedPdfBytes = null;
       pdfJsDoc = null;
       currentPdfViewport = null;
+      qrPlacements = [];
+      selectedQrId = null;
       const fileInp = document.getElementById("pdf-upload-input");
       if (fileInp) fileInp.value = "";
       const ctrl = document.getElementById("pdf-editor-controls");
@@ -1636,30 +1683,64 @@
       canvas.height = currentPdfViewport.height;
 
       await page.render({ canvasContext: ctx, viewport: currentPdfViewport }).promise;
-      updatePdfOverlayBox();
+      renderQrOverlays();
     }
 
-    function updatePdfOverlayBox() {
-      if (!currentPdfViewport) return;
-      const overlay = document.getElementById("pdf-qr-overlay");
-      const leftPx = qrStatePt.x * pdfRenderScale;
-      const topPx = qrStatePt.y * pdfRenderScale;
-      const sizePx = qrStatePt.size * pdfRenderScale;
+    function renderQrOverlays() {
+      const layer = document.getElementById("pdf-qr-overlays-layer");
+      if (!layer || !currentPdfViewport) return;
 
-      overlay.style.left = `${leftPx}px`;
-      overlay.style.top = `${topPx}px`;
-      overlay.style.width = `${sizePx}px`;
-      overlay.style.height = `${sizePx}px`;
-      document.getElementById("lbl-qr-size").textContent = `${Math.round(qrStatePt.size)} pt`;
+      const currentPageNum = parseInt(document.getElementById("pdf-page-select").value, 10) || 1;
+      const countEl = document.getElementById("lbl-qr-count");
+      if (countEl) countEl.textContent = qrPlacements.length;
+
+      const activeItem = qrPlacements.find(q => q.id === selectedQrId) || qrPlacements[0];
+      if (activeItem) {
+        document.getElementById("lbl-qr-size").textContent = `${Math.round(activeItem.size)} pt`;
+      }
+
+      layer.innerHTML = "";
+      qrPlacements.forEach((item, globalIdx) => {
+        if (item.pageNum !== currentPageNum) return;
+
+        const isSelected = item.id === selectedQrId;
+        const leftPx = item.x * pdfRenderScale;
+        const topPx = item.y * pdfRenderScale;
+        const sizePx = item.size * pdfRenderScale;
+
+        const box = document.createElement("div");
+        box.dataset.qrId = item.id;
+        box.title = `QR #${globalIdx + 1} • Klik & geser posisi`;
+        box.className = `qr-box-item pointer-events-auto absolute bg-white p-0.5 shadow-md cursor-move transition-shadow ${
+          isSelected
+            ? "border-2 border-teal-600 ring-4 ring-teal-500/25 z-20"
+            : "border-2 border-slate-500/80 hover:border-teal-500 z-10"
+        }`;
+        box.style.left = `${leftPx}px`;
+        box.style.top = `${topPx}px`;
+        box.style.width = `${sizePx}px`;
+        box.style.height = `${sizePx}px`;
+
+        box.innerHTML = `
+          <img src="${liveQrDataUrl}" alt="QR #${globalIdx + 1}" class="w-full h-full object-contain pointer-events-none" />
+          <div class="absolute -top-5 left-0 flex items-center gap-0.5 bg-slate-900/90 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow">
+            <span>QR #${globalIdx + 1}</span>
+            <button type="button" data-action="copy" data-qr-id="${item.id}" title="Copy QR ini" class="ml-1 text-teal-300 hover:text-white cursor-pointer">⧉</button>
+            ${qrPlacements.length > 1 ? `<button type="button" data-action="delete" data-qr-id="${item.id}" title="Hapus QR ini" class="ml-1 text-rose-300 hover:text-white cursor-pointer">✕</button>` : ""}
+          </div>
+          <div data-qr-id="${item.id}" title="Tarik untuk memperbesar / memperkecil QR" class="qr-resize-handle absolute -right-2 -bottom-2 w-4 h-4 rounded-full bg-teal-600 border-2 border-white shadow cursor-nwse-resize hover:scale-125 transition-transform"></div>
+        `;
+
+        layer.appendChild(box);
+      });
     }
 
-    function initQrInteractiveHandlers() {
-      const overlay = document.getElementById("pdf-qr-overlay");
-      const resizeHandle = document.getElementById("pdf-qr-resize-handle");
-      const wrapper = document.getElementById("pdf-canvas-wrapper");
-      if (!overlay || !resizeHandle || !wrapper) return;
+    function initMultiQrInteractiveHandlers() {
+      const layer = document.getElementById("pdf-qr-overlays-layer");
+      if (!layer) return;
 
-      let mode = null;
+      let mode = null; // 'drag' | 'resize'
+      let activeItem = null;
       let startClientX = 0;
       let startClientY = 0;
       let startXPt = 0;
@@ -1673,29 +1754,58 @@
         return { x: e.clientX, y: e.clientY };
       };
 
-      const onResizeStart = (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        mode = "resize";
-        const pt = getClientCoords(e);
-        startClientX = pt.x;
-        startClientY = pt.y;
-        startSizePt = qrStatePt.size;
-      };
+      const onPointerDown = (e) => {
+        const actionBtn = e.target.closest("[data-action]");
+        if (actionBtn) {
+          e.stopPropagation();
+          e.preventDefault();
+          const targetId = actionBtn.dataset.qrId;
+          if (actionBtn.dataset.action === "copy") {
+            duplicateSelectedQr(targetId);
+          } else if (actionBtn.dataset.action === "delete") {
+            removeQrPlacement(targetId);
+          }
+          return;
+        }
 
-      const onDragStart = (e) => {
-        if (e.target === resizeHandle) return;
-        e.preventDefault();
-        mode = "drag";
-        const pt = getClientCoords(e);
-        startClientX = pt.x;
-        startClientY = pt.y;
-        startXPt = qrStatePt.x;
-        startYPt = qrStatePt.y;
+        const resizeHandle = e.target.closest(".qr-resize-handle");
+        if (resizeHandle) {
+          e.stopPropagation();
+          e.preventDefault();
+          const id = resizeHandle.dataset.qrId;
+          activeItem = qrPlacements.find(q => q.id === id);
+          if (!activeItem) return;
+
+          selectedQrId = id;
+          mode = "resize";
+          const pt = getClientCoords(e);
+          startClientX = pt.x;
+          startClientY = pt.y;
+          startSizePt = activeItem.size;
+          renderQrOverlays();
+          return;
+        }
+
+        const box = e.target.closest(".qr-box-item");
+        if (box) {
+          e.preventDefault();
+          const id = box.dataset.qrId;
+          activeItem = qrPlacements.find(q => q.id === id);
+          if (!activeItem) return;
+
+          selectedQrId = id;
+          mode = "drag";
+          const pt = getClientCoords(e);
+          startClientX = pt.x;
+          startClientY = pt.y;
+          startXPt = activeItem.x;
+          startYPt = activeItem.y;
+          renderQrOverlays();
+        }
       };
 
       const onPointerMove = (e) => {
-        if (!mode || !currentPdfViewport) return;
+        if (!mode || !activeItem || !currentPdfViewport) return;
         e.preventDefault();
         const pt = getClientCoords(e);
         const dxPt = (pt.x - startClientX) / pdfRenderScale;
@@ -1705,40 +1815,45 @@
         const maxPageHeightPt = currentPdfViewport.height / pdfRenderScale;
 
         if (mode === "drag") {
-          const maxX = Math.max(0, maxPageWidthPt - qrStatePt.size);
-          const maxY = Math.max(0, maxPageHeightPt - qrStatePt.size);
-          qrStatePt.x = Math.max(0, Math.min(maxX, startXPt + dxPt));
-          qrStatePt.y = Math.max(0, Math.min(maxY, startYPt + dyPt));
-          updatePdfOverlayBox();
+          const maxX = Math.max(0, maxPageWidthPt - activeItem.size);
+          const maxY = Math.max(0, maxPageHeightPt - activeItem.size);
+          activeItem.x = Math.max(0, Math.min(maxX, startXPt + dxPt));
+          activeItem.y = Math.max(0, Math.min(maxY, startYPt + dyPt));
+          renderQrOverlays();
         } else if (mode === "resize") {
           const delta = Math.max(dxPt, dyPt);
-          const maxAllowedSize = Math.min(240, maxPageWidthPt - qrStatePt.x, maxPageHeightPt - qrStatePt.y);
-          qrStatePt.size = Math.max(30, Math.min(maxAllowedSize, startSizePt + delta));
-          updatePdfOverlayBox();
+          const maxAllowedSize = Math.min(240, maxPageWidthPt - activeItem.x, maxPageHeightPt - activeItem.y);
+          activeItem.size = Math.max(30, Math.min(maxAllowedSize, startSizePt + delta));
+          renderQrOverlays();
         }
       };
 
       const onPointerUp = () => {
         mode = null;
+        activeItem = null;
       };
 
-      overlay.addEventListener("wheel", (e) => {
-        if (!currentPdfViewport) return;
+      // Zoom In / Zoom Out ukuran masing-masing QR dengan scroll mouse di atas kotak QR tersebut
+      layer.addEventListener("wheel", (e) => {
+        const box = e.target.closest(".qr-box-item");
+        if (!box || !currentPdfViewport) return;
         e.preventDefault();
+
+        const id = box.dataset.qrId;
+        const targetItem = qrPlacements.find(q => q.id === id);
+        if (!targetItem) return;
+
+        selectedQrId = id;
         const maxPageWidthPt = currentPdfViewport.width / pdfRenderScale;
         const maxPageHeightPt = currentPdfViewport.height / pdfRenderScale;
         const step = e.deltaY < 0 ? 4 : -4;
-        const maxAllowedSize = Math.min(240, maxPageWidthPt - qrStatePt.x, maxPageHeightPt - qrStatePt.y);
-        qrStatePt.size = Math.max(30, Math.min(maxAllowedSize, qrStatePt.size + step));
-        updatePdfOverlayBox();
+        const maxAllowedSize = Math.min(240, maxPageWidthPt - targetItem.x, maxPageHeightPt - targetItem.y);
+        targetItem.size = Math.max(30, Math.min(maxAllowedSize, targetItem.size + step));
+        renderQrOverlays();
       }, { passive: false });
 
-      resizeHandle.addEventListener("mousedown", onResizeStart);
-      resizeHandle.addEventListener("touchstart", onResizeStart, { passive: false });
-
-      overlay.addEventListener("mousedown", onDragStart);
-      overlay.addEventListener("touchstart", onDragStart, { passive: false });
-
+      layer.addEventListener("mousedown", onPointerDown);
+      layer.addEventListener("touchstart", onPointerDown, { passive: false });
       window.addEventListener("mousemove", onPointerMove);
       window.addEventListener("touchmove", onPointerMove, { passive: false });
       window.addEventListener("mouseup", onPointerUp);
