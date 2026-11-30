@@ -31,19 +31,25 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased">
 
-  <!-- TOP ADMIN BAR (Otomatis disembunyikan saat QR Code dipindai / Mode Publik) -->
-  <nav id="admin-navbar" class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50">
-    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+  <!-- TOP ADMIN BAR (Hanya muncul setelah Login Admin berhasil) -->
+  <nav id="admin-navbar" class="hidden bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="text-xs font-semibold tracking-wide text-slate-300 uppercase">Panel Pembuat Surat</span>
+        <span class="text-xs font-semibold tracking-wide text-slate-300 uppercase">Admin: Isyaka1290</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="btn-tab-verify" onclick="switchMode('verify')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition">
-          Pratinjau Verifikasi
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-tab-verify" onclick="switchMode('verify')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition">
+          Verifikasi & QR
         </button>
-        <button id="btn-tab-edit" onclick="switchMode('edit')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-          Input / Edit Data
+        <button id="btn-tab-edit" onclick="switchMode('edit')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+          + Input Surat
+        </button>
+        <button id="btn-tab-history" onclick="switchMode('history')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+          Riwayat (<span id="history-badge-count">0</span>)
+        </button>
+        <button onclick="logoutAdmin()" title="Keluar dari Mode Admin" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/70 text-rose-300 hover:bg-rose-900 transition ml-1">
+          Keluar
         </button>
       </div>
     </div>
@@ -52,8 +58,36 @@
   <!-- MAIN CONTENT -->
   <main class="flex-grow max-w-2xl w-full mx-auto px-4 py-6 sm:py-10">
 
-    <!-- ==================== VIEW 1: HALAMAN VERIFIKASI ==================== -->
-    <div id="view-verify" class="space-y-6">
+    <!-- ==================== VIEW 0: HALAMAN PORTAL UTAMA (JIKA DIBUKA TANPA QR & BELUM LOGIN) ==================== -->
+    <div id="view-portal-public" class="hidden space-y-6">
+      <div class="hero-pattern rounded-2xl p-8 text-white shadow-lg text-center space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center mx-auto">
+          <svg class="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-teal-300">E-Verify Doc</p>
+          <h1 class="text-2xl font-extrabold mt-1">Portal Validasi Dokumen Elektronik</h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-2 max-w-md mx-auto leading-relaxed">
+            Untuk memverifikasi keaslian dokumen, silakan pindai (scan) <strong>Kode QR</strong> yang tertera pada lembar dokumen fisik atau PDF Anda.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-3">
+        <p class="text-xs text-slate-500">Halaman penerbitan dan pengelolaan QR Code hanya dapat diakses oleh administrator berwenang.</p>
+        <button onclick="openLoginModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
+          <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          Login Administrator
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 1: HALAMAN VERIFIKASI DOKUMEN ==================== -->
+    <div id="view-verify" class="hidden space-y-6">
 
       <!-- Header Banner -->
       <div class="hero-pattern rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
@@ -130,8 +164,8 @@
         </div>
       </div>
 
-      <!-- KARTU QR CODE (Otomatis disembunyikan saat QR Code dipindai / Mode Publik) -->
-      <div id="qr-download-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 card-accent">
+      <!-- KARTU QR CODE (Hanya muncul saat Admin sedang login) -->
+      <div id="qr-download-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 card-accent">
         <div class="flex flex-col sm:flex-row items-center gap-6">
           <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center shrink-0">
             <div id="qrcode-container" class="w-40 h-40 flex items-center justify-center bg-white p-2 rounded-lg"></div>
@@ -147,7 +181,7 @@
             </span>
             <h3 class="text-lg font-extrabold text-slate-900">Sematkan Kode QR pada Dokumen Anda</h3>
             <p class="text-xs text-slate-500 leading-relaxed">
-              Unduh gambar QR Code beresolusi tinggi dengan latar belakang putih bersih untuk ditempelkan pada berkas Word atau PDF. Pemindaian QR akan langsung membuka halaman verifikasi publik tanpa menu edit.
+              Unduh gambar QR Code beresolusi tinggi dengan latar belakang putih bersih. Saat dipindai penerima surat, halaman hanya menampilkan status validasi resmi tanpa panel admin.
             </p>
             <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
               <button onclick="downloadQRCode()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
@@ -169,12 +203,17 @@
 
     </div>
 
-    <!-- ==================== VIEW 2: FORM INPUT / EDIT DATA ==================== -->
+    <!-- ==================== VIEW 2: FORM INPUT / EDIT DATA (ADMIN ONLY) ==================== -->
     <div id="view-edit" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-        <div class="border-b border-slate-100 pb-4 mb-6">
-          <h2 class="text-lg font-extrabold text-slate-900">Input Data Pengesahan Dokumen</h2>
-          <p class="text-xs text-slate-500 mt-1">Isi rincian surat di bawah ini untuk menerbitkan halaman validasi dan QR Code baru.</p>
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Input Data Pengesahan Dokumen</h2>
+            <p class="text-xs text-slate-500 mt-1">Data yang disimpan akan otomatis masuk ke riwayat pengesahan & menerbitkan QR Code.</p>
+          </div>
+          <button type="button" onclick="resetFormForNew()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            Reset Form
+          </button>
         </div>
 
         <form id="doc-form" onsubmit="saveDocument(event)" class="space-y-5">
@@ -192,7 +231,7 @@
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label class="block text-xs font-bold text-slate-700 uppercase">Tanggal & Waktu (WIB) *</label>
-                <button type="button" onclick="setNowWIB()" class="text-[11px] font-bold text-teal-700 hover:underline">Gunakan Waktu Sekarang</button>
+                <button type="button" onclick="setNowWIB()" class="text-[11px] font-bold text-teal-700 hover:underline">Waktu Sekarang</button>
               </div>
               <input type="text" id="inp-date" required placeholder="30 Nov 2026 15:20:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
             </div>
@@ -228,16 +267,80 @@
       </div>
     </div>
 
+    <!-- ==================== VIEW 3: RIWAYAT INPUT DOKUMEN (ADMIN ONLY) ==================== -->
+    <div id="view-history" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Riwayat Pengesahan Dokumen</h2>
+            <p class="text-xs text-slate-500 mt-1">Arsip dokumen yang pernah diterbitkan pada perangkat ini.</p>
+          </div>
+          <button type="button" onclick="clearAllHistory()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+            Hapus Semua Riwayat
+          </button>
+        </div>
+
+        <div id="history-list-container" class="space-y-3">
+          <!-- Daftar riwayat dirender lewat JS -->
+        </div>
+      </div>
+    </div>
+
   </main>
+
+  <!-- MODAL LOGIN ADMIN -->
+  <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-extrabold text-slate-900">Login Administrator</h3>
+        </div>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Username</label>
+          <input type="text" id="login-user" required autocomplete="username" placeholder="Masukkan username" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Password</label>
+          <input type="password" id="login-pass" required autocomplete="current-password" placeholder="Masukkan password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <p id="login-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-2 rounded-lg">
+          Username atau password salah!
+        </p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+          Masuk ke Panel Admin
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- FOOTER -->
   <footer class="py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 bg-white/50">
     <p>Sistem Verifikasi Tanda Tangan & Dokumen Elektronik • Keaslian Dokumen Terjamin</p>
+    <div id="footer-admin-trigger" class="mt-2">
+      <button onclick="openLoginModal()" class="text-[11px] text-slate-400 hover:text-teal-700 underline transition cursor-pointer">
+        Akses Admin
+      </button>
+    </div>
   </footer>
 
   <script>
-    // Data default saat halaman pembuat dibuka pertama kali
+    // Kredensial Admin
+    const ADMIN_USER = "Isyaka1290";
+    const ADMIN_PASS = "Isyaka1290";
+    const SESSION_KEY = "everify_admin_logged_in";
+    const HISTORY_KEY = "everify_doc_history_v1";
+
     let currentDoc = {
+      id: "default-1",
       title: "Surat Keputusan Penetapan Jadwal Kegiatan Tahun 2026",
       number: "045/SK-INST/XI/2026",
       date: "30 Nov 2026 15:20:00 [WIB]",
@@ -251,11 +354,54 @@
       ]
     };
 
-    let isPublicScanMode = false;
+    let hasHashData = false;
+
+    function isAdminLoggedIn() {
+      return sessionStorage.getItem(SESSION_KEY) === "true";
+    }
+
+    function openLoginModal() {
+      document.getElementById("login-error-msg").classList.add("hidden");
+      document.getElementById("login-user").value = "";
+      document.getElementById("login-pass").value = "";
+      document.getElementById("login-modal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("login-user").focus(), 50);
+    }
+
+    function closeLoginModal() {
+      document.getElementById("login-modal").classList.add("hidden");
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById("login-user").value.trim();
+      const p = document.getElementById("login-pass").value.trim();
+
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        sessionStorage.setItem(SESSION_KEY, "true");
+        closeLoginModal();
+        refreshAppState();
+        switchMode(hasHashData ? "verify" : "edit");
+      } else {
+        document.getElementById("login-error-msg").classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(SESSION_KEY);
+      refreshAppState();
+    }
 
     // Encoding & Decoding UTF-8 Base64 aman untuk URL
     function encodeData(obj) {
-      const json = JSON.stringify(obj);
+      const cleanObj = {
+        title: obj.title,
+        number: obj.number,
+        date: obj.date,
+        agency: obj.agency,
+        signers: obj.signers
+      };
+      const json = JSON.stringify(cleanObj);
       return btoa(unescape(encodeURIComponent(json)));
     }
 
@@ -268,7 +414,6 @@
       }
     }
 
-    // Format waktu WIB sekarang
     function getFormattedWIB() {
       const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
       const now = new Date();
@@ -284,7 +429,111 @@
       });
     }
 
-    // Cek apakah URL dibuka dari hasil scan QR (#v=...)
+    // Manajemen Riwayat Pengesahan (LocalStorage)
+    function getHistoryList() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveToHistory(docObj) {
+      const list = getHistoryList();
+      const entry = {
+        ...docObj,
+        id: docObj.id || "doc-" + Date.now(),
+        savedAt: getFormattedWIB()
+      };
+      const existingIdx = list.findIndex(item => item.id === entry.id);
+      if (existingIdx >= 0) {
+        list[existingIdx] = entry;
+      } else {
+        list.unshift(entry);
+      }
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      updateHistoryBadge();
+    }
+
+    function updateHistoryBadge() {
+      const badge = document.getElementById("history-badge-count");
+      if (badge) badge.textContent = getHistoryList().length;
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById("history-list-container");
+      const list = getHistoryList();
+      updateHistoryBadge();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <p class="text-sm font-bold text-slate-600">Belum ada riwayat pengesahan dokumen</p>
+            <p class="text-xs text-slate-400 mt-1">Klik tab "+ Input Surat" untuk membuat dokumen dan QR Code pertama Anda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = "";
+      list.forEach((item, index) => {
+        const signerNames = (item.signers || []).map(s => s.name).join(", ") || "-";
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-300 transition space-y-3";
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-extrabold">#${list.length - index}</span>
+                <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(item.number || "Tanpa Nomor Surat")}</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(item.title)}</h3>
+              <p class="text-xs text-slate-600">Instansi: <span class="font-semibold">${escapeHtml(item.agency)}</span></p>
+              <p class="text-xs text-slate-500">Penandatangan: <span class="font-medium text-slate-700">${escapeHtml(signerNames)}</span></p>
+              <p class="text-[11px] text-slate-400">Disahkan: ${escapeHtml(item.date)}</p>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
+            <button onclick="loadHistoryItem('${item.id}', 'verify')" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition cursor-pointer">
+              Lihat Verifikasi & QR
+            </button>
+            <button onclick="loadHistoryItem('${item.id}', 'edit')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer">
+              Edit Ulang
+            </button>
+            <button onclick="deleteHistoryItem('${item.id}')" class="px-3 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-bold transition ml-auto cursor-pointer">
+              Hapus
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function loadHistoryItem(id, targetMode) {
+      const list = getHistoryList();
+      const found = list.find(item => item.id === id);
+      if (!found) return;
+      currentDoc = { ...found };
+      renderVerificationView();
+      populateForm();
+      switchMode(targetMode);
+    }
+
+    function deleteHistoryItem(id) {
+      if (!confirm("Hapus dokumen ini dari riwayat pengesahan?")) return;
+      const list = getHistoryList().filter(item => item.id !== id);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      renderHistoryList();
+    }
+
+    function clearAllHistory() {
+      if (!confirm("Yakin ingin menghapus seluruh riwayat pengesahan dokumen?")) return;
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistoryList();
+    }
+
+    // Inisialisasi & Pengaturan Hak Akses Tampilan
     function initApp() {
       const hash = window.location.hash;
       if (hash && hash.startsWith("#v=")) {
@@ -292,40 +541,91 @@
         const parsed = decodeData(encoded);
         if (parsed && parsed.title) {
           currentDoc = parsed;
-          isPublicScanMode = true;
+          hasHashData = true;
         }
       }
 
-      if (isPublicScanMode) {
-        // Sembunyikan navbar admin & kartu unduh QR saat dipindai penerima surat
-        document.getElementById("admin-navbar").classList.add("hidden");
-        document.getElementById("qr-download-card").classList.add("hidden");
-      } else {
-        document.getElementById("admin-navbar").classList.remove("hidden");
-        document.getElementById("qr-download-card").classList.remove("hidden");
-      }
+      refreshAppState();
+    }
 
-      renderVerificationView();
-      populateForm();
+    function refreshAppState() {
+      const admin = isAdminLoggedIn();
+      const navbar = document.getElementById("admin-navbar");
+      const qrCard = document.getElementById("qr-download-card");
+      const portalPublic = document.getElementById("view-portal-public");
+      const viewVerify = document.getElementById("view-verify");
+      const viewEdit = document.getElementById("view-edit");
+      const viewHistory = document.getElementById("view-history");
+      const footerTrigger = document.getElementById("footer-admin-trigger");
+
+      if (admin) {
+        navbar.classList.remove("hidden");
+        qrCard.classList.remove("hidden");
+        portalPublic.classList.add("hidden");
+        footerTrigger.classList.add("hidden");
+
+        updateHistoryBadge();
+        renderVerificationView();
+        populateForm();
+        renderHistoryList();
+
+        if (hasHashData) {
+          switchMode("verify");
+        } else {
+          switchMode("edit");
+        }
+      } else {
+        navbar.classList.add("hidden");
+        qrCard.classList.add("hidden");
+        viewEdit.classList.add("hidden");
+        viewHistory.classList.add("hidden");
+        footerTrigger.classList.remove("hidden");
+
+        if (hasHashData) {
+          // Pengunjung memindai QR Code -> Tampilkan halaman validasi saja
+          portalPublic.classList.add("hidden");
+          viewVerify.classList.remove("hidden");
+          renderVerificationView();
+        } else {
+          // Pengunjung membuka URL utama tanpa QR -> Tampilkan portal info & tombol login
+          viewVerify.classList.add("hidden");
+          portalPublic.classList.remove("hidden");
+        }
+      }
     }
 
     function switchMode(mode) {
-      if (isPublicScanMode && mode === "edit") return;
+      if (!isAdminLoggedIn()) return;
+
       const viewVerify = document.getElementById("view-verify");
       const viewEdit = document.getElementById("view-edit");
+      const viewHistory = document.getElementById("view-history");
       const btnVerify = document.getElementById("btn-tab-verify");
       const btnEdit = document.getElementById("btn-tab-edit");
+      const btnHistory = document.getElementById("btn-tab-history");
+
+      const activeClass = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition";
+      const inactiveClass = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+
+      viewVerify.classList.add("hidden");
+      viewEdit.classList.add("hidden");
+      viewHistory.classList.add("hidden");
+
+      btnVerify.className = inactiveClass;
+      btnEdit.className = inactiveClass;
+      btnHistory.className = inactiveClass;
 
       if (mode === "edit") {
-        viewVerify.classList.add("hidden");
         viewEdit.classList.remove("hidden");
-        btnEdit.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition";
-        btnVerify.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+        btnEdit.className = activeClass;
+      } else if (mode === "history") {
+        renderHistoryList();
+        viewHistory.classList.remove("hidden");
+        btnHistory.className = activeClass;
       } else {
-        viewEdit.classList.add("hidden");
+        renderVerificationView();
         viewVerify.classList.remove("hidden");
-        btnVerify.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition";
-        btnEdit.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+        btnVerify.className = activeClass;
       }
     }
 
@@ -380,8 +680,7 @@
         listEl.appendChild(item);
       });
 
-      // Generate QR Code jika tidak dalam mode publik
-      if (!isPublicScanMode) {
+      if (isAdminLoggedIn()) {
         const qrContainer = document.getElementById("qrcode-container");
         qrContainer.innerHTML = "";
         const shareUrl = getPublicShareURL();
@@ -411,6 +710,18 @@
       const container = document.getElementById("signers-form-container");
       container.innerHTML = "";
       (currentDoc.signers || []).forEach(s => addSignerField(s));
+    }
+
+    function resetFormForNew() {
+      currentDoc = {
+        id: "doc-" + Date.now(),
+        title: "",
+        number: "",
+        date: getFormattedWIB(),
+        agency: currentDoc.agency || "",
+        signers: [{ name: "", role: "Penandatangan", signedAt: getFormattedWIB() }]
+      };
+      populateForm();
     }
 
     function addSignerField(data = { name: "", role: "Penandatangan", signedAt: "" }) {
@@ -468,12 +779,13 @@
         }
       });
 
-      currentDoc = { title, number, date, agency, signers };
-      renderVerificationView();
+      const docId = (currentDoc.id && currentDoc.id !== "default-1") ? currentDoc.id : ("doc-" + Date.now());
+      currentDoc = { id: docId, title, number, date, agency, signers };
+
+      saveToHistory(currentDoc);
       switchMode("verify");
     }
 
-    // Ekspor QR Code beresolusi tinggi (600x600 px) dengan margin putih bersih
     function downloadQRCode() {
       const tempDiv = document.createElement("div");
       const shareUrl = getPublicShareURL();
