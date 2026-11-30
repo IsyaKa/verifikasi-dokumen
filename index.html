@@ -4,1000 +4,523 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>E-Verify Doc • Sistem Validasi Dokumen Elektronik</title>
-  
-  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  
-  <!-- Library QRCode.js via CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
-      -webkit-font-smoothing: antialiased;
     }
-
-    h1, h2, h3, .font-heading {
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    .hero-pattern {
+      background-color: #0f172a;
+      background-image: radial-gradient(circle at 20% 20%, rgba(13, 148, 136, 0.35) 0%, transparent 45%),
+                        radial-gradient(circle at 80% 10%, rgba(16, 185, 129, 0.25) 0%, transparent 40%);
     }
-
-    /* Pola Geometris Halus pada Header */
-    .header-pattern {
-      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-                        radial-gradient(rgba(45, 212, 191, 0.08) 1px, transparent 1px);
-      background-size: 24px 24px;
-      background-position: 0 0, 12px 12px;
+    .card-accent {
+      border-left: 4px solid #0d9488;
     }
-
-    /* Transisi halus antar tab */
-    .panel-animate {
-      animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    @keyframes slideUpFade {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* Kontainer QR Code Responsif */
-    #qrcode-container img,
-    #qrcode-container canvas {
+    #qrcode-container img, #qrcode-container canvas {
       margin: 0 auto;
-      border-radius: 10px;
-      max-width: 100%;
-      height: auto;
+      border-radius: 8px;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#f1f5f9] text-slate-900">
+<body class="min-h-screen flex flex-col justify-between antialiased">
 
-  <!-- Toast Notifikasi (Pengganti alert()) -->
-  <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300 w-[92%] max-w-md">
-    <div class="flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl bg-slate-900/95 text-white border border-teal-500/30 backdrop-blur-md text-sm font-medium">
-      <span id="toast-icon" class="shrink-0"></span>
-      <span id="toast-text" class="leading-snug">Notifikasi sistem</span>
-    </div>
-  </div>
-
-  <!-- HEADER UTAMA ELEGAN (SLATE - TEAL - EMERALD + POLA GEOMETRIS) -->
-  <header class="bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white relative overflow-hidden shadow-md">
-    <div class="header-pattern absolute inset-0 pointer-events-none"></div>
-    
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-5 pb-6 relative z-10">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <!-- Brand Identitas Generik Profesional -->
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shadow-inner shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-heading font-extrabold text-base sm:text-lg tracking-tight text-white">E-Verify Doc</span>
-              <span class="text-teal-400/70">•</span>
-              <span class="text-xs sm:text-sm font-medium text-teal-100/90">Sistem Validasi Dokumen Elektronik</span>
-            </div>
-            <p class="text-[11px] text-slate-300/80 mt-0.5">Portal Otentikasi Tanda Tangan Digital & Sertifikat QR</p>
-          </div>
-        </div>
-
-        <!-- Lencana Status Global -->
-        <div class="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 backdrop-blur-sm">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          <span class="text-[11px] font-bold tracking-wider text-emerald-300 uppercase">TERVERIFIKASI & SAH</span>
-        </div>
+  <!-- TOP ADMIN BAR (Otomatis disembunyikan saat QR Code dipindai / Mode Publik) -->
+  <nav id="admin-navbar" class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-xs font-semibold tracking-wide text-slate-300 uppercase">Panel Pembuat Surat</span>
       </div>
-
-      <!-- TAB SWITCHER NAVIGASI DI BAGIAN ATAS -->
-      <div class="mt-5 bg-slate-950/40 p-1.5 rounded-2xl border border-white/10 backdrop-blur-sm grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          id="tab-btn-input"
-          onclick="switchTab('input')"
-          class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-200 hover:text-white hover:bg-white/5">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-          </svg>
-          <span>Buat & Edit Dokumen</span>
+      <div class="flex items-center gap-2">
+        <button id="btn-tab-verify" onclick="switchMode('verify')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition">
+          Pratinjau Verifikasi
         </button>
-
-        <button
-          type="button"
-          id="tab-btn-preview"
-          onclick="switchTab('preview')"
-          class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-teal-900 shadow-sm">
-          <svg class="w-4 h-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z" />
-          </svg>
-          <span>Pratinjau Verifikasi & QR</span>
+        <button id="btn-tab-edit" onclick="switchMode('edit')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+          Input / Edit Data
         </button>
       </div>
     </div>
-  </header>
+  </nav>
 
-  <!-- KONTEN UTAMA -->
-  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+  <!-- MAIN CONTENT -->
+  <main class="flex-grow max-w-2xl w-full mx-auto px-4 py-6 sm:py-10">
 
-    <!-- ===================================================================== -->
-    <!-- TAB 1: FORMULIR BUAT & EDIT DOKUMEN                                   -->
-    <!-- ===================================================================== -->
-    <section id="panel-input" class="hidden panel-animate">
-      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 border-l-4 border-l-teal-600 p-5 sm:p-7">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
-          <div>
-            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Formulir Pengesahan Dokumen</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Isi rincian surat dan penandatangan untuk menghasilkan sertifikat QR & tautan validasi.</p>
-          </div>
-          <button
-            type="button"
-            onclick="fillExampleData()"
-            class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold border border-teal-200/70 transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-            </svg>
-            <span>Muat Contoh Isian</span>
-          </button>
-        </div>
+    <!-- ==================== VIEW 1: HALAMAN VERIFIKASI ==================== -->
+    <div id="view-verify" class="space-y-6">
 
-        <form id="document-form" onsubmit="saveAndGenerate(event)" class="mt-6 space-y-5">
-          <!-- Judul / Perihal Dokumen -->
-          <div>
-            <label for="field-title" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Judul / Perihal Dokumen <span class="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              id="field-title"
-              required
-              placeholder="Contoh: Keputusan Penetapan Tim Pelaksana Kegiatan Tahun 2026"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 text-sm text-slate-900 outline-none transition" />
-          </div>
-
-          <!-- Grid 2 Kolom: Nomor Surat (Opsional) & Instansi Penerbit -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label for="field-number" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Nomor Surat <span class="text-slate-400 font-normal lowercase">(opsional)</span>
-              </label>
-              <input
-                type="text"
-                id="field-number"
-                placeholder="Contoh: 045/SK-DIR/XI/2026"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 text-sm text-slate-900 outline-none transition" />
-            </div>
-
-            <div>
-              <label for="field-agency" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Instansi / Lembaga Penerbit <span class="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="field-agency"
-                required
-                placeholder="Contoh: Sekretariat Jenderal Nusantara"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 text-sm text-slate-900 outline-none transition" />
-            </div>
-          </div>
-
-          <!-- Tanggal & Waktu Pengesahan (WIB) -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="field-date" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                Tanggal & Waktu Pengesahan (WIB) <span class="text-rose-500">*</span>
-              </label>
-              <button
-                type="button"
-                onclick="applyCurrentWIB()"
-                class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 bg-teal-50 px-2.5 py-1 rounded-lg transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>Waktu Sekarang</span>
-              </button>
-            </div>
-            <input
-              type="text"
-              id="field-date"
-              required
-              placeholder="Contoh: 30 November 2026 • 15:05:00 WIB"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 text-sm text-slate-900 outline-none transition" />
-          </div>
-
-          <!-- Bagian Daftar Dinamis Penandatangan & Pemeriksa -->
-          <div class="pt-4 border-t border-slate-100">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h2 class="text-sm font-extrabold text-slate-800">Riwayat Penandatangan & Pemeriksa</h2>
-                <p class="text-xs text-slate-500">Urutan tampil pada timeline sesuai urutan dari atas ke bawah</p>
-              </div>
-              <button
-                type="button"
-                onclick="addSignerRow()"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                <span>Tambah Pihak</span>
-              </button>
-            </div>
-
-            <div id="signers-form-list" class="space-y-3">
-              <!-- Baris input penandatangan dirender secara dinamis -->
-            </div>
-          </div>
-
-          <!-- Tombol Simpan & Buka Pratinjau -->
-          <div class="pt-4 flex flex-col sm:flex-row gap-3">
-            <button
-              type="submit"
-              class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-700/20 flex items-center justify-center gap-2 transition-all">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      <!-- Header Banner -->
+      <div class="hero-pattern rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center">
+              <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
               </svg>
-              <span>Terbitkan Validasi & Buat QR Code</span>
+            </div>
+            <div>
+              <p class="text-xs font-bold tracking-wider uppercase text-teal-300">E-Verify Doc</p>
+              <p class="text-[11px] text-slate-400">Sistem Validasi Dokumen Elektronik</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            TERVERIFIKASI & SAH
+          </span>
+        </div>
+
+        <div class="text-center py-2">
+          <div class="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mx-auto mb-3 shadow-md">
+            <svg class="w-9 h-9 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Dokumen Elektronik Valid</h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-md mx-auto leading-relaxed">
+            Integritas data dan tanda tangan elektronik pada dokumen ini telah diverifikasi dan dinyatakan sah oleh sistem.
+          </p>
+        </div>
+      </div>
+
+      <!-- Detail Metadata Dokumen -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 card-accent space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Informasi Metadata Dokumen</h2>
+          <span class="text-[11px] font-medium text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-md">Asli / Terdaftar</span>
+        </div>
+
+        <div>
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wide">Judul / Perihal Dokumen</p>
+          <p id="disp-title" class="text-base sm:text-lg font-bold text-slate-900 mt-1 leading-snug">-</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div id="box-doc-number" class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase">Nomor Surat / Dokumen</p>
+            <p id="disp-number" class="text-sm font-bold text-slate-800 mt-1">-</p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase">Tanggal & Waktu Pengesahan</p>
+            <p id="disp-date" class="text-sm font-bold text-slate-800 mt-1">-</p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 sm:col-span-2">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase">Instansi / Lembaga Penerbit</p>
+            <p id="disp-agency" class="text-sm font-bold text-slate-800 mt-1">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Riwayat Penandatangan (Timeline Vertikal) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Riwayat Pengesahan & Penandatangan</h2>
+          <span id="disp-signer-count" class="text-xs font-semibold text-slate-500">1 Penandatangan</span>
+        </div>
+
+        <div id="disp-signers-list" class="relative pl-6 border-l-2 border-emerald-200 space-y-6">
+          <!-- Item penandatangan dirender lewat JS -->
+        </div>
+      </div>
+
+      <!-- KARTU QR CODE (Otomatis disembunyikan saat QR Code dipindai / Mode Publik) -->
+      <div id="qr-download-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 card-accent">
+        <div class="flex flex-col sm:flex-row items-center gap-6">
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center shrink-0">
+            <div id="qrcode-container" class="w-40 h-40 flex items-center justify-center bg-white p-2 rounded-lg"></div>
+            <p class="text-[11px] font-medium text-teal-700 mt-2 flex items-center justify-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+              Pindai untuk validasi instan
+            </p>
+          </div>
+
+          <div class="space-y-3 text-center sm:text-left">
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700">
+              Sertifikat QR Code Dokumen
+            </span>
+            <h3 class="text-lg font-extrabold text-slate-900">Sematkan Kode QR pada Dokumen Anda</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Unduh gambar QR Code beresolusi tinggi dengan latar belakang putih bersih untuk ditempelkan pada berkas Word atau PDF. Pemindaian QR akan langsung membuka halaman verifikasi publik tanpa menu edit.
+            </p>
+            <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              <button onclick="downloadQRCode()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Unduh QR Code (PNG)
+              </button>
+              <button onclick="copyVerifyLink()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                </svg>
+                <span id="copy-btn-text">Salin Tautan Publik</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ==================== VIEW 2: FORM INPUT / EDIT DATA ==================== -->
+    <div id="view-edit" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="border-b border-slate-100 pb-4 mb-6">
+          <h2 class="text-lg font-extrabold text-slate-900">Input Data Pengesahan Dokumen</h2>
+          <p class="text-xs text-slate-500 mt-1">Isi rincian surat di bawah ini untuk menerbitkan halaman validasi dan QR Code baru.</p>
+        </div>
+
+        <form id="doc-form" onsubmit="saveDocument(event)" class="space-y-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Judul / Perihal Dokumen *</label>
+            <input type="text" id="inp-title" required placeholder="Contoh: Surat Keputusan Penetapan Tim Kerja Tahun 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nomor Surat (Opsional)</label>
+              <input type="text" id="inp-number" placeholder="Contoh: 800/124/SK/2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-bold text-slate-700 uppercase">Tanggal & Waktu (WIB) *</label>
+                <button type="button" onclick="setNowWIB()" class="text-[11px] font-bold text-teal-700 hover:underline">Gunakan Waktu Sekarang</button>
+              </div>
+              <input type="text" id="inp-date" required placeholder="30 Nov 2026 15:20:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Instansi / Lembaga Penerbit *</label>
+            <input type="text" id="inp-agency" required placeholder="Contoh: Dinas Pendidikan dan Kebudayaan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <!-- Daftar Penandatangan -->
+          <div class="pt-2">
+            <div class="flex items-center justify-between mb-3">
+              <label class="block text-xs font-bold text-slate-700 uppercase">Daftar Penandatangan / Pemaraf *</label>
+              <button type="button" onclick="addSignerField()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold transition">
+                + Tambah Pejabat
+              </button>
+            </div>
+            <div id="signers-form-container" class="space-y-3">
+              <!-- Input penandatangan dinamis -->
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+            <button type="button" onclick="switchMode('verify')" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+              Batal
+            </button>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              Simpan & Terbitkan QR Code
             </button>
           </div>
         </form>
       </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- TAB 2: PRATINJAU VERIFIKASI & SERTIFIKAT QR CODE                      -->
-    <!-- ===================================================================== -->
-    <section id="panel-preview" class="panel-animate space-y-6">
-
-      <!-- KARTU UTAMA VERIFIKASI DENGAN LEFT ACCENT BORDER EMERALD/TEAL -->
-      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 border-l-4 border-l-emerald-500 overflow-hidden">
-        <!-- Banner Status Sah di Bagian Atas Kartu -->
-        <div class="bg-emerald-50/70 border-b border-emerald-100 px-5 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/25 shrink-0">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <div>
-              <h1 class="text-base sm:text-lg font-extrabold text-slate-900">Dokumen Terverifikasi & Otentik</h1>
-              <p class="text-xs text-slate-600 mt-0.5">Tanda tangan elektronik tercatat sah dan integritas dokumen terjaga.</p>
-            </div>
-          </div>
-
-          <div class="self-start sm:self-center px-3 py-1 rounded-xl bg-white border border-emerald-200 text-[11px] font-mono font-bold text-emerald-800 shadow-2xs">
-            ID: <span id="view-doc-hash-id">EVD-2026</span>
-          </div>
-        </div>
-
-        <!-- RINGKASAN METADATA DOKUMEN (GRID 2 KOLOM PADA DESKTOP/TABLET) -->
-        <div class="p-5 sm:p-7">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 mb-3.5 flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-            <span>Rincian Metadata Dokumen</span>
-          </h2>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <!-- Item 1: Judul / Perihal Dokumen -->
-            <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/70 flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-teal-100/80 text-teal-700 flex items-center justify-center shrink-0 mt-0.5">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Judul / Perihal Dokumen</p>
-                <p id="view-title" class="text-sm font-bold text-slate-900 mt-0.5 leading-snug break-words">-</p>
-              </div>
-            </div>
-
-            <!-- Item 2: Nomor Surat -->
-            <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/70 flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-teal-100/80 text-teal-700 flex items-center justify-center shrink-0 mt-0.5">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5l-3.9 19.5m-2.1-19.5l-3.9 19.5" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nomor Surat</p>
-                <p id="view-number" class="text-sm font-bold text-slate-900 mt-0.5 leading-snug break-words">-</p>
-              </div>
-            </div>
-
-            <!-- Item 3: Tanggal & Waktu Pengesahan (WIB) -->
-            <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/70 flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tanggal & Waktu Pengesahan</p>
-                <p id="view-date" class="text-sm font-bold text-slate-900 mt-0.5 leading-snug">-</p>
-              </div>
-            </div>
-
-            <!-- Item 4: Instansi / Lembaga Penerbit -->
-            <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/70 flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Instansi / Lembaga Penerbit</p>
-                <p id="view-agency" class="text-sm font-bold text-slate-900 mt-0.5 leading-snug break-words">-</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- RIWAYAT PENANDATANGAN: TIMELINE VERTIKAL -->
-          <div class="mt-7 pt-6 border-t border-slate-100">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span>Jejak Pengesahan & Tanda Tangan Elektronik</span>
-              </h2>
-              <span id="view-signer-count" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">0 Pihak</span>
-            </div>
-
-            <!-- Kontainer Timeline Vertikal -->
-            <div id="view-timeline-container" class="relative pl-6 sm:pl-7 space-y-5 before:content-[''] before:absolute before:left-[11px] sm:before:left-[13px] before:top-2 before:bottom-2 before:w-0.5 before:bg-gradient-to-b before:from-emerald-500 before:via-teal-400 before:to-slate-200">
-              <!-- Item timeline dirender lewat JavaScript -->
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- KOTAK SERTIFIKAT QR CODE DOKUMEN -->
-      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 border-l-4 border-l-teal-600 p-5 sm:p-7">
-        <div class="flex flex-col md:flex-row items-center gap-6">
-          <!-- Kolom Kiri: QR Code Siap Pindai -->
-          <div class="flex flex-col items-center justify-center bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5 shrink-0 w-full md:w-auto">
-            <div id="qrcode-container" class="bg-white p-3 rounded-xl shadow-xs border border-slate-100"></div>
-            <span class="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-              <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5z" />
-              </svg>
-              <span>Pindai untuk validasi instan</span>
-            </span>
-          </div>
-
-          <!-- Kolom Kanan: Informasi Sertifikat QR & Tombol Aksi -->
-          <div class="flex-1 text-center md:text-left">
-            <span class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-[11px] font-bold uppercase tracking-wider mb-2">
-              Sertifikat QR Code Dokumen
-            </span>
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Sematkan Kode QR pada Dokumen Anda</h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-              Unduh gambar QR Code beresolusi tinggi dengan latar belakang putih bersih untuk ditempelkan pada berkas Word atau PDF. Pemindaian QR akan langsung membuka halaman verifikasi dokumen ini.
-            </p>
-
-            <!-- Tombol Unduh QR & Salin Tautan -->
-            <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
-              <button
-                type="button"
-                onclick="downloadHighResQR()"
-                class="flex-1 py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-teal-700/20 flex items-center justify-center gap-2 transition-all">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                </svg>
-                <span>Unduh QR Code (PNG)</span>
-              </button>
-
-              <button
-                type="button"
-                onclick="copyVerificationURL()"
-                class="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.99] text-slate-800 font-semibold text-xs sm:text-sm border border-slate-200 flex items-center justify-center gap-2 transition-all">
-                <svg class="w-4 h-4 shrink-0 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-                </svg>
-                <span>Salin Tautan Verifikasi</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </section>
+    </div>
 
   </main>
 
-  <!-- FOOTER NETRAL -->
-  <footer class="w-full max-w-3xl mx-auto px-4 sm:px-6 pb-8 text-center">
-    <p class="text-xs text-slate-400">
-      E-Verify Doc • Layanan Validasi Mandiri Tanda Tangan Elektronik & Sertifikat QR
-    </p>
+  <!-- FOOTER -->
+  <footer class="py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 bg-white/50">
+    <p>Sistem Verifikasi Tanda Tangan & Dokumen Elektronik • Keaslian Dokumen Terjamin</p>
   </footer>
 
   <script>
-    /**
-     * =========================================================================
-     * KONFIGURASI & DATA DEFAULT NETRAL
-     * =========================================================================
-     */
-    const SAMPLE_DOC_DATA = {
-      id: "EVD-2026-491820",
-      title: "Surat Tugas Koordinasi Penyusunan Laporan Kinerja Tahunan 2026",
-      number: "118/ST-ADM/XI/2026",
-      agency: "Direktorat Administrasi & Tata Usaha",
-      date: "30 November 2026 • 14:30:15 WIB",
+    // Data default saat halaman pembuat dibuka pertama kali
+    let currentDoc = {
+      title: "Surat Keputusan Penetapan Jadwal Kegiatan Tahun 2026",
+      number: "045/SK-INST/XI/2026",
+      date: "30 Nov 2026 15:20:00 [WIB]",
+      agency: "Instansi / Lembaga Penerbit Dokumen",
       signers: [
         {
-          name: "RINA KUSUMAWARDANI, S.E., M.M.",
-          role: "Pemeriksa",
-          signedAt: "30 November 2026 • 14:35:40 WIB"
-        },
-        {
-          name: "HENDRA WIJAYA, S.H., M.Si.",
-          role: "Penandatangan Utama",
-          signedAt: "30 November 2026 • 14:48:12 WIB"
+          name: "NAMA PEJABAT PENANDATANGAN, S.Sos., M.Si.",
+          role: "Penandatangan",
+          signedAt: "30 Nov 2026 15:20:00 [WIB]"
         }
       ]
     };
 
-    let docState = JSON.parse(JSON.stringify(SAMPLE_DOC_DATA));
-    let activeQRInstance = null;
+    let isPublicScanMode = false;
 
-    /**
-     * =========================================================================
-     * FORMAT WAKTU WIB & ENCODING BASE64 UTF-8 (#v=...)
-     * =========================================================================
-     */
-    function getFormattedWIB(now = new Date()) {
-      const bulan = [
-        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-      ];
-      const tgl = String(now.getDate()).padStart(2, '0');
-      const bln = bulan[now.getMonth()];
-      const thn = now.getFullYear();
-      const jam = String(now.getHours()).padStart(2, '0');
-      const mnt = String(now.getMinutes()).padStart(2, '0');
-      const dtk = String(now.getSeconds()).padStart(2, '0');
-      return `${tgl} ${bln} ${thn} • ${jam}:${mnt}:${dtk} WIB`;
+    // Encoding & Decoding UTF-8 Base64 aman untuk URL
+    function encodeData(obj) {
+      const json = JSON.stringify(obj);
+      return btoa(unescape(encodeURIComponent(json)));
     }
 
-    function applyCurrentWIB() {
-      const inputEl = document.getElementById('field-date');
-      if (inputEl) {
-        inputEl.value = getFormattedWIB(new Date());
-      }
-    }
-
-    function generateVerificationCode() {
-      const yr = new Date().getFullYear();
-      const num = Math.floor(100000 + Math.random() * 900000);
-      return `EVD-${yr}-${num}`;
-    }
-
-    // Encode objek JSON ke Base64 UTF-8 menggunakan TextEncoder / encodeURIComponent
-    function encodePayloadToBase64(obj) {
+    function decodeData(str) {
       try {
-        const jsonString = JSON.stringify(obj);
-        if (typeof TextEncoder !== 'undefined') {
-          const bytes = new TextEncoder().encode(jsonString);
-          let binary = '';
-          for (let i = 0; i < bytes.length; i++) {
-            binary += String.fromCharCode(bytes[i]);
-          }
-          return btoa(binary);
-        } else {
-          const utf8Str = encodeURIComponent(jsonString).replace(/%([0-9A-F]{2})/g, (_, hex) =>
-            String.fromCharCode('0x' + hex)
-          );
-          return btoa(utf8Str);
-        }
-      } catch (err) {
-        console.error("Gagal menyandikan data:", err);
-        return "";
-      }
-    }
-
-    // Decode Base64 UTF-8 dari hash URL (#v=...)
-    function decodePayloadFromBase64(base64Str) {
-      try {
-        const binary = atob(base64Str);
-        if (typeof TextDecoder !== 'undefined') {
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-          }
-          const decodedStr = new TextDecoder().decode(bytes);
-          return JSON.parse(decodedStr);
-        } else {
-          const percentEncoded = Array.from(binary)
-            .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-            .join('');
-          return JSON.parse(decodeURIComponent(percentEncoded));
-        }
-      } catch (err) {
-        console.warn("Parameter hash tidak valid:", err);
+        const json = decodeURIComponent(escape(atob(str)));
+        return JSON.parse(json);
+      } catch (e) {
         return null;
       }
     }
 
-    function buildVerificationURL() {
-      const encoded = encodePayloadToBase64(docState);
-      const baseHref = window.location.href.split('#')[0].split('?')[0];
-      return `${baseHref}#v=${encoded}`;
+    // Format waktu WIB sekarang
+    function getFormattedWIB() {
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(now.getDate())} ${months[now.getMonth()]} ${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} [WIB]`;
     }
 
-    /**
-     * =========================================================================
-     * NOTIFIKASI TOAST (PENGGANTI ALERT)
-     * =========================================================================
-     */
-    let toastTimer = null;
-    function notifyUser(message, variant = 'success') {
-      const box = document.getElementById('toast-box');
-      const textEl = document.getElementById('toast-text');
-      const iconEl = document.getElementById('toast-icon');
+    function setNowWIB() {
+      const wib = getFormattedWIB();
+      document.getElementById("inp-date").value = wib;
+      document.querySelectorAll(".signer-time-input").forEach(el => {
+        if (!el.value) el.value = wib;
+      });
+    }
 
-      textEl.textContent = message;
-      if (variant === 'success') {
-        iconEl.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
-      } else {
-        iconEl.innerHTML = `<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>`;
+    // Cek apakah URL dibuka dari hasil scan QR (#v=...)
+    function initApp() {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith("#v=")) {
+        const encoded = hash.substring(3);
+        const parsed = decodeData(encoded);
+        if (parsed && parsed.title) {
+          currentDoc = parsed;
+          isPublicScanMode = true;
+        }
       }
 
-      box.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        box.classList.add('hidden');
-      }, 3200);
-    }
-
-    /**
-     * =========================================================================
-     * MANAJEMEN TAB NAVIGASI (BUAT & EDIT vs PRATINJAU VERIFIKASI & QR)
-     * =========================================================================
-     */
-    function switchTab(targetTab) {
-      const panelInput = document.getElementById('panel-input');
-      const panelPreview = document.getElementById('panel-preview');
-      const btnInput = document.getElementById('tab-btn-input');
-      const btnPreview = document.getElementById('tab-btn-preview');
-
-      const activeClasses = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-teal-900 shadow-sm";
-      const inactiveClasses = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-200 hover:text-white hover:bg-white/10";
-
-      if (targetTab === 'input') {
-        panelInput.classList.remove('hidden');
-        panelPreview.classList.add('hidden');
-        btnInput.className = activeClasses;
-        btnPreview.className = inactiveClasses;
-        syncFormWithState();
+      if (isPublicScanMode) {
+        // Sembunyikan navbar admin & kartu unduh QR saat dipindai penerima surat
+        document.getElementById("admin-navbar").classList.add("hidden");
+        document.getElementById("qr-download-card").classList.add("hidden");
       } else {
-        panelPreview.classList.remove('hidden');
-        panelInput.classList.add('hidden');
-        btnPreview.className = activeClasses;
-        btnInput.className = inactiveClasses;
-        renderPreviewAndQR();
+        document.getElementById("admin-navbar").classList.remove("hidden");
+        document.getElementById("qr-download-card").classList.remove("hidden");
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      renderVerificationView();
+      populateForm();
     }
 
-    /**
-     * =========================================================================
-     * RENDER HALAMAN PRATINJAU VERIFIKASI (GRID METADATA & TIMELINE VERTIKAL)
-     * =========================================================================
-     */
-    function escapeHTML(value) {
-      if (value === null || value === undefined) return '';
-      return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    function switchMode(mode) {
+      if (isPublicScanMode && mode === "edit") return;
+      const viewVerify = document.getElementById("view-verify");
+      const viewEdit = document.getElementById("view-edit");
+      const btnVerify = document.getElementById("btn-tab-verify");
+      const btnEdit = document.getElementById("btn-tab-edit");
+
+      if (mode === "edit") {
+        viewVerify.classList.add("hidden");
+        viewEdit.classList.remove("hidden");
+        btnEdit.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition";
+        btnVerify.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      } else {
+        viewEdit.classList.add("hidden");
+        viewVerify.classList.remove("hidden");
+        btnVerify.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition";
+        btnEdit.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      }
     }
 
-    function renderPreviewAndQR() {
-      // Isi metadata dokumen
-      document.getElementById('view-doc-hash-id').textContent = docState.id || 'EVD-2026';
-      document.getElementById('view-title').textContent = docState.title || '-';
-      document.getElementById('view-number').textContent = (docState.number && docState.number.trim() !== '')
-        ? docState.number
-        : 'Tidak mencantumkan nomor';
-      document.getElementById('view-date').textContent = docState.date || '-';
-      document.getElementById('view-agency').textContent = docState.agency || '-';
+    function getPublicShareURL() {
+      const baseUrl = window.location.href.split("#")[0];
+      const encoded = encodeData(currentDoc);
+      return `${baseUrl}#v=${encoded}`;
+    }
 
-      // Render Timeline Vertikal Penandatangan
-      const timelineEl = document.getElementById('view-timeline-container');
-      timelineEl.innerHTML = '';
+    function renderVerificationView() {
+      document.getElementById("disp-title").textContent = currentDoc.title || "-";
+      document.getElementById("disp-date").textContent = currentDoc.date || "-";
+      document.getElementById("disp-agency").textContent = currentDoc.agency || "-";
 
-      const signers = Array.isArray(docState.signers) ? docState.signers : [];
-      document.getElementById('view-signer-count').textContent = `${signers.length} Pihak`;
+      const boxNum = document.getElementById("box-doc-number");
+      if (currentDoc.number && currentDoc.number.trim() !== "") {
+        boxNum.classList.remove("hidden");
+        document.getElementById("disp-number").textContent = currentDoc.number;
+      } else {
+        boxNum.classList.add("hidden");
+      }
 
-      signers.forEach((person, index) => {
-        const isLast = index === signers.length - 1;
-        const nameUpper = (person.name || 'TANPA NAMA').toUpperCase();
-        const roleLabel = person.role || 'Penandatangan Utama';
-        const timeLabel = person.signedAt || docState.date;
+      const signers = currentDoc.signers || [];
+      document.getElementById("disp-signer-count").textContent = `${signers.length} Pejabat Terverifikasi`;
 
-        const timelineItemHTML = `
-          <div class="relative group">
-            <!-- Titik Indikator Hijau pada Garis Timeline -->
-            <span class="absolute -left-6 sm:-left-7 top-1.5 w-6 h-6 rounded-full ${isLast ? 'bg-emerald-600 ring-4 ring-emerald-100' : 'bg-teal-600 ring-4 ring-teal-50'} text-white flex items-center justify-center shadow-xs">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-            </span>
+      const listEl = document.getElementById("disp-signers-list");
+      listEl.innerHTML = "";
 
-            <!-- Kartu Tahapan Timeline -->
-            <div class="bg-slate-50/80 hover:bg-slate-50 border border-slate-200/80 rounded-2xl p-4 transition">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-bold text-teal-800 bg-teal-100/80 px-2.5 py-0.5 rounded-lg">
-                      ${escapeHTML(roleLabel)}
-                    </span>
-                    <span class="text-[11px] font-medium text-slate-400">Tahap #${index + 1}</span>
-                  </div>
-                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 tracking-tight">
-                    ${escapeHTML(nameUpper)}
-                  </h3>
-                </div>
-
-                <!-- Badge Status Tersertifikasi -->
-                <span class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 border border-emerald-200 text-[11px] font-bold shrink-0">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  <span>Tersertifikasi</span>
-                </span>
+      signers.forEach((s, idx) => {
+        const item = document.createElement("div");
+        item.className = "relative";
+        item.innerHTML = `
+          <span class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-4 ring-emerald-50"></span>
+          <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold text-teal-700 uppercase tracking-wide">Urutan #${idx + 1} • ${escapeHtml(s.role || "Penandatangan")}</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(s.name)}</h3>
               </div>
-
-              <div class="mt-3 pt-2.5 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <span class="inline-flex items-center gap-1.5 font-medium text-slate-600">
-                  <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span>${escapeHTML(timeLabel)}</span>
-                </span>
-                <span class="text-[11px] text-emerald-700 font-semibold">✓ Tanda tangan sah</span>
-              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100/80 text-emerald-800">
+                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                Tersertifikasi
+              </span>
             </div>
+            <p class="text-xs text-slate-500 mt-2">
+              Disahkan pada: <span class="font-semibold text-slate-700">${escapeHtml(s.signedAt || currentDoc.date)}</span>
+            </p>
           </div>
         `;
-        timelineEl.insertAdjacentHTML('beforeend', timelineItemHTML);
+        listEl.appendChild(item);
       });
 
-      // Render QR Code
-      renderQRCodeWidget();
-    }
-
-    function renderQRCodeWidget() {
-      const container = document.getElementById('qrcode-container');
-      container.innerHTML = '';
-
-      let targetURL = buildVerificationURL();
-
-      // Jika URL terlalu panjang untuk kapasitas QR standar, gunakan kunci ringkas agar tetap terbaca optimal
-      if (targetURL.length > 2100) {
-        const compactPayload = {
-          id: docState.id,
-          t: docState.title,
-          n: docState.number,
-          a: docState.agency,
-          d: docState.date,
-          s: docState.signers.map(item => ({ nm: item.name, rl: item.role, tm: item.signedAt }))
-        };
-        const baseHref = window.location.href.split('#')[0].split('?')[0];
-        targetURL = `${baseHref}#v=${encodePayloadToBase64(compactPayload)}`;
-      }
-
-      try {
-        activeQRInstance = new QRCode(container, {
-          text: targetURL,
-          width: 185,
-          height: 185,
+      // Generate QR Code jika tidak dalam mode publik
+      if (!isPublicScanMode) {
+        const qrContainer = document.getElementById("qrcode-container");
+        qrContainer.innerHTML = "";
+        const shareUrl = getPublicShareURL();
+        new QRCode(qrContainer, {
+          text: shareUrl,
+          width: 148,
+          height: 148,
           colorDark: "#0f172a",
           colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.M
         });
-      } catch (err) {
-        console.error("Kesalahan pembuatan QR:", err);
-        container.innerHTML = `<p class="text-xs text-rose-600 p-4">Gagal membuat QR Code. Mohon persingkat teks.</p>`;
       }
     }
 
-    /**
-     * =========================================================================
-     * UNDUH QR CODE RESOLUSI TAJAM (PNG DENGAN MARGIN PUTIH) & SALIN TAUTAN
-     * =========================================================================
-     */
-    function downloadHighResQR() {
-      const container = document.getElementById('qrcode-container');
-      const sourceCanvas = container.querySelector('canvas');
-      const sourceImg = container.querySelector('img');
-
-      // Buat kanvas resolusi tajam (600x600 px) dengan margin putih rapi untuk dokumen Word/PDF
-      const exportCanvas = document.createElement('canvas');
-      const qrSize = 520;
-      const margin = 40;
-      exportCanvas.width = qrSize + margin * 2;
-      exportCanvas.height = qrSize + margin * 2;
-
-      const ctx = exportCanvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-      ctx.imageSmoothingEnabled = false; // Menjaga ketajaman piksel modul QR
-
-      if (sourceCanvas) {
-        ctx.drawImage(sourceCanvas, margin, margin, qrSize, qrSize);
-        executePNGDownload(exportCanvas.toDataURL('image/png'));
-      } else if (sourceImg && sourceImg.src) {
-        const tempImage = new Image();
-        tempImage.onload = () => {
-          ctx.drawImage(tempImage, margin, margin, qrSize, qrSize);
-          executePNGDownload(exportCanvas.toDataURL('image/png'));
-        };
-        tempImage.src = sourceImg.src;
-      } else {
-        notifyUser('QR Code belum siap diunduh.', 'warning');
-      }
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text || "";
+      return div.innerHTML;
     }
 
-    function executePNGDownload(dataURL) {
-      const cleanName = (docState.title || 'Dokumen')
-        .replace(/[^a-zA-Z0-9-_ ]/g, '')
-        .trim()
-        .replace(/\s+/g, '_')
-        .substring(0, 32);
+    function populateForm() {
+      document.getElementById("inp-title").value = currentDoc.title || "";
+      document.getElementById("inp-number").value = currentDoc.number || "";
+      document.getElementById("inp-date").value = currentDoc.date || getFormattedWIB();
+      document.getElementById("inp-agency").value = currentDoc.agency || "";
 
-      const anchor = document.createElement('a');
-      anchor.href = dataURL;
-      anchor.download = `QR_Validasi_${cleanName || 'Dokumen'}.png`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-
-      notifyUser('QR Code PNG berhasil diunduh dan siap ditempel pada dokumen!');
+      const container = document.getElementById("signers-form-container");
+      container.innerHTML = "";
+      (currentDoc.signers || []).forEach(s => addSignerField(s));
     }
 
-    function copyVerificationURL() {
-      const urlToCopy = buildVerificationURL();
-      const tempTextArea = document.createElement('textarea');
-      tempTextArea.value = urlToCopy;
-      tempTextArea.style.position = 'fixed';
-      tempTextArea.style.left = '-9999px';
-      document.body.appendChild(tempTextArea);
-      tempTextArea.focus();
-      tempTextArea.select();
-
-      try {
-        const ok = document.execCommand('copy');
-        if (ok) {
-          notifyUser('Tautan verifikasi berhasil disalin ke papan klip!');
-        } else {
-          notifyUser('Gagal menyalin tautan secara otomatis.', 'warning');
-        }
-      } catch (e) {
-        notifyUser('Akses clipboard dibatasi browser.', 'warning');
-      }
-
-      document.body.removeChild(tempTextArea);
-    }
-
-    /**
-     * =========================================================================
-     * FORMULIR INPUT DINAMIS PENANDATANGAN & PEMERIKSA
-     * =========================================================================
-     */
-    function syncFormWithState() {
-      document.getElementById('field-title').value = docState.title || '';
-      document.getElementById('field-number').value = docState.number || '';
-      document.getElementById('field-agency').value = docState.agency || '';
-      document.getElementById('field-date').value = docState.date || getFormattedWIB();
-
-      const listContainer = document.getElementById('signers-form-list');
-      listContainer.innerHTML = '';
-
-      const signers = (docState.signers && docState.signers.length > 0)
-        ? docState.signers
-        : [{ name: '', role: 'Penandatangan Utama', signedAt: getFormattedWIB() }];
-
-      signers.forEach(s => addSignerRow(s.name, s.role, s.signedAt));
-    }
-
-    function addSignerRow(name = '', role = 'Penandatangan Utama', signedAt = '') {
-      const listContainer = document.getElementById('signers-form-list');
-      const order = listContainer.children.length + 1;
-      const defaultTimestamp = signedAt || document.getElementById('field-date').value || getFormattedWIB();
-
-      const row = document.createElement('div');
-      row.className = 'signer-row-card bg-slate-50 border border-slate-200/90 rounded-2xl p-4 transition-all';
+    function addSignerField(data = { name: "", role: "Penandatangan", signedAt: "" }) {
+      const container = document.getElementById("signers-form-container");
+      const defaultTime = data.signedAt || document.getElementById("inp-date").value || getFormattedWIB();
+      const row = document.createElement("div");
+      row.className = "signer-row p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 relative";
       row.innerHTML = `
-        <div class="flex items-center justify-between mb-3">
-          <span class="signer-step-label inline-flex items-center gap-2 text-xs font-extrabold text-teal-800">
-            <span class="w-5 h-5 rounded-lg bg-teal-700 text-white text-[11px] flex items-center justify-center">${order}</span>
-            <span>Pihak #${order}</span>
-          </span>
-          <button
-            type="button"
-            onclick="removeSignerRow(this)"
-            class="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition">
-            Hapus
-          </button>
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase text-slate-400">Data Pejabat</span>
+          <button type="button" onclick="removeSignerField(this)" class="text-xs font-bold text-rose-600 hover:underline">Hapus</button>
         </div>
-
-        <div class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <input type="text" required placeholder="Nama Lengkap & Gelar Penandatangan" value="${escapeHtml(data.name)}" class="signer-name-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Lengkap & Gelar <span class="text-rose-500">*</span></label>
-            <input
-              type="text"
-              required
-              data-input="name"
-              value="${escapeHTML(name)}"
-              placeholder="Contoh: HENDRA WIJAYA, S.H., M.Si."
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white focus:border-teal-600 text-xs sm:text-sm text-slate-900 outline-none" />
+            <select class="signer-role-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="Penandatangan" ${data.role === "Penandatangan" ? "selected" : ""}>Penandatangan</option>
+              <option value="Pemaraf" ${data.role === "Pemaraf" ? "selected" : ""}>Pemaraf</option>
+              <option value="Mengetahui" ${data.role === "Mengetahui" ? "selected" : ""}>Mengetahui</option>
+            </select>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Peran / Jabatan</label>
-              <input
-                type="text"
-                data-input="role"
-                value="${escapeHTML(role)}"
-                placeholder="Penandatangan Utama / Pemeriksa"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white focus:border-teal-600 text-xs sm:text-sm text-slate-900 outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Waktu Tanda Tangan (WIB)</label>
-              <input
-                type="text"
-                data-input="signedAt"
-                value="${escapeHTML(defaultTimestamp)}"
-                placeholder="30 November 2026 • 14:48:12 WIB"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white focus:border-teal-600 text-xs sm:text-sm text-slate-900 outline-none" />
-            </div>
-          </div>
+        </div>
+        <div>
+          <input type="text" required placeholder="Waktu TTE (WIB)" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
       `;
-
-      listContainer.appendChild(row);
-      refreshSignerLabels();
+      container.appendChild(row);
     }
 
-    function removeSignerRow(buttonEl) {
-      const listContainer = document.getElementById('signers-form-list');
-      if (listContainer.children.length <= 1) {
-        notifyUser('Dokumen harus memiliki minimal 1 pihak penandatangan.', 'warning');
+    function removeSignerField(btn) {
+      const rows = document.querySelectorAll(".signer-row");
+      if (rows.length <= 1) {
+        alert("Minimal harus terdapat 1 penandatangan.");
         return;
       }
-      const card = buttonEl.closest('.signer-row-card');
-      if (card) {
-        card.remove();
-        refreshSignerLabels();
-      }
+      btn.closest(".signer-row").remove();
     }
 
-    function refreshSignerLabels() {
-      const rows = document.querySelectorAll('#signers-form-list .signer-row-card');
-      rows.forEach((row, i) => {
-        const step = i + 1;
-        const label = row.querySelector('.signer-step-label');
-        if (label) {
-          label.innerHTML = `
-            <span class="w-5 h-5 rounded-lg bg-teal-700 text-white text-[11px] flex items-center justify-center">${step}</span>
-            <span>Pihak #${step}</span>
-          `;
-        }
-      });
-    }
+    function saveDocument(e) {
+      e.preventDefault();
+      const title = document.getElementById("inp-title").value.trim();
+      const number = document.getElementById("inp-number").value.trim();
+      const date = document.getElementById("inp-date").value.trim();
+      const agency = document.getElementById("inp-agency").value.trim();
 
-    function saveAndGenerate(event) {
-      event.preventDefault();
-
-      const title = document.getElementById('field-title').value.trim();
-      const number = document.getElementById('field-number').value.trim();
-      const agency = document.getElementById('field-agency').value.trim();
-      const date = document.getElementById('field-date').value.trim();
-
-      const rows = document.querySelectorAll('#signers-form-list .signer-row-card');
       const signers = [];
-
-      rows.forEach(row => {
-        const name = row.querySelector('[data-input="name"]').value.trim();
-        const role = row.querySelector('[data-input="role"]').value.trim() || 'Penandatangan Utama';
-        const signedAt = row.querySelector('[data-input="signedAt"]').value.trim() || date;
+      document.querySelectorAll(".signer-row").forEach(row => {
+        const name = row.querySelector(".signer-name-input").value.trim();
+        const role = row.querySelector(".signer-role-input").value;
+        const signedAt = row.querySelector(".signer-time-input").value.trim();
         if (name) {
           signers.push({ name, role, signedAt });
         }
       });
 
-      if (signers.length === 0) {
-        notifyUser('Silakan isi minimal satu nama penandatangan.', 'warning');
-        return;
-      }
-
-      docState = {
-        id: generateVerificationCode(),
-        title,
-        number,
-        agency,
-        date,
-        signers
-      };
-
-      // Simpan state ke hash URL (#v=...) agar tautan langsung valid saat disalin/dibuka
-      const encoded = encodePayloadToBase64(docState);
-      if (encoded) {
-        window.history.replaceState(null, '', `#v=${encoded}`);
-      }
-
-      switchTab('preview');
-      notifyUser('Sertifikat validasi dan QR Code berhasil diterbitkan!');
+      currentDoc = { title, number, date, agency, signers };
+      renderVerificationView();
+      switchMode("verify");
     }
 
-    function fillExampleData() {
-      docState = JSON.parse(JSON.stringify(SAMPLE_DOC_DATA));
-      syncFormWithState();
-      notifyUser('Contoh data dokumen berhasil dimuat ke formulir.');
+    // Ekspor QR Code beresolusi tinggi (600x600 px) dengan margin putih bersih
+    function downloadQRCode() {
+      const tempDiv = document.createElement("div");
+      const shareUrl = getPublicShareURL();
+      new QRCode(tempDiv, {
+        text: shareUrl,
+        width: 520,
+        height: 520,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      setTimeout(() => {
+        const sourceCanvas = tempDiv.querySelector("canvas");
+        if (!sourceCanvas) return;
+
+        const finalCanvas = document.createElement("canvas");
+        finalCanvas.width = 600;
+        finalCanvas.height = 600;
+        const ctx = finalCanvas.getContext("2d");
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 600, 600);
+        ctx.drawImage(sourceCanvas, 40, 40, 520, 520);
+
+        const link = document.createElement("a");
+        const safeName = (currentDoc.number || currentDoc.title || "dokumen")
+          .replace(/[^a-zA-Z0-9-_]/g, "_")
+          .substring(0, 40);
+        link.download = `QR_Verifikasi_${safeName}.png`;
+        link.href = finalCanvas.toDataURL("image/png");
+        link.click();
+      }, 100);
     }
 
-    /**
-     * =========================================================================
-     * PEMBACAAN HASH URL (#v=...) SAAT HALAMAN DIBUKA / DIPINDAI
-     * =========================================================================
-     */
-    function parseHashFromLocation() {
-      const rawHash = window.location.hash || '';
-      if (rawHash.startsWith('#v=')) {
-        const b64 = rawHash.substring(3);
-        const decoded = decodePayloadFromBase64(b64);
-        if (decoded) {
-          if (decoded.title) {
-            docState = decoded;
-            return true;
-          } else if (decoded.t) {
-            docState = {
-              id: decoded.id || generateVerificationCode(),
-              title: decoded.t,
-              number: decoded.n || '',
-              agency: decoded.a || '',
-              date: decoded.d || '',
-              signers: Array.isArray(decoded.s)
-                ? decoded.s.map(x => ({ name: x.nm, role: x.rl, signedAt: x.tm }))
-                : []
-            };
-            return true;
-          }
-        }
-      }
-      return false;
+    function copyVerifyLink() {
+      const shareUrl = getPublicShareURL();
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        const btnText = document.getElementById("copy-btn-text");
+        btnText.textContent = "Tautan Disalin!";
+        setTimeout(() => {
+          btnText.textContent = "Salin Tautan Publik";
+        }, 2000);
+      });
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      const hasHashData = parseHashFromLocation();
-      if (hasHashData) {
-        // Jika dibuka dari hasil scan QR atau tautan verifikasi, langsung tampilkan tab Pratinjau
-        switchTab('preview');
-      } else {
-        // Awal buka halaman: tampilkan tab Pratinjau dengan contoh dokumen siap pakai
-        switchTab('preview');
-      }
-    });
-
-    window.addEventListener('hashchange', () => {
-      if (parseHashFromLocation()) {
-        switchTab('preview');
-      }
-    });
+    window.addEventListener("DOMContentLoaded", initApp);
   </script>
 </body>
 </html>
