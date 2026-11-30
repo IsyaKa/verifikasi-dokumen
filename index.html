@@ -6,6 +6,9 @@
   <title>E-Verify Doc • Sistem Validasi Dokumen Elektronik</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Library PDF-Lib & PDF.js untuk menempelkan QR langsung ke PDF tanpa pecah -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -39,16 +42,16 @@
         <span class="text-xs font-semibold tracking-wide text-slate-300 uppercase">Admin: Isyaka1290</span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="btn-tab-verify" onclick="switchMode('verify')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition">
-          Verifikasi & QR
+        <button id="btn-tab-verify" onclick="switchMode('verify')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition cursor-pointer">
+          Verifikasi & Tempel QR
         </button>
-        <button id="btn-tab-edit" onclick="switchMode('edit')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+        <button id="btn-tab-edit" onclick="switchMode('edit')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
           + Input Surat
         </button>
-        <button id="btn-tab-history" onclick="switchMode('history')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+        <button id="btn-tab-history" onclick="switchMode('history')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
           Riwayat (<span id="history-badge-count">0</span>)
         </button>
-        <button onclick="logoutAdmin()" title="Keluar dari Mode Admin" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/70 text-rose-300 hover:bg-rose-900 transition ml-1">
+        <button onclick="logoutAdmin()" title="Keluar dari Mode Admin" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/70 text-rose-300 hover:bg-rose-900 transition ml-1 cursor-pointer">
           Keluar
         </button>
       </div>
@@ -87,7 +90,7 @@
     </div>
 
     <!-- ==================== VIEW 1: HALAMAN VERIFIKASI DOKUMEN ==================== -->
-    <div id="view-verify" class="hidden space-y-6">
+    <div id="view-verify" class="hidden space-y-5">
 
       <!-- Header Banner -->
       <div class="hero-pattern rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
@@ -120,6 +123,17 @@
             Integritas data dan tanda tangan elektronik pada dokumen ini telah diverifikasi dan dinyatakan sah oleh sistem.
           </p>
         </div>
+      </div>
+
+      <!-- Keterangan Waktu Scan Real-Time -->
+      <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-emerald-900 font-semibold">
+          <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Waktu Pemindaian (Scan):</span>
+        </div>
+        <span id="disp-scan-time" class="font-extrabold text-emerald-800 bg-white px-2.5 py-1 rounded-md border border-emerald-200/80 shadow-2xs">-</span>
       </div>
 
       <!-- Detail Metadata Dokumen -->
@@ -164,41 +178,118 @@
         </div>
       </div>
 
-      <!-- KARTU QR CODE (Hanya muncul saat Admin sedang login) -->
-      <div id="qr-download-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 card-accent">
-        <div class="flex flex-col sm:flex-row items-center gap-6">
-          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center shrink-0">
-            <div id="qrcode-container" class="w-40 h-40 flex items-center justify-center bg-white p-2 rounded-lg"></div>
-            <p class="text-[11px] font-medium text-teal-700 mt-2 flex items-center justify-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-              Pindai untuk validasi instan
+      <!-- ==================== PANEL ADMIN: UNDUH QR HD & TEMPEL KE PDF ==================== -->
+      <div id="admin-tools-section" class="hidden space-y-5">
+
+        <!-- 1. Unduh QR Resolusi Ultra Tinggi -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 card-accent">
+          <div class="flex flex-col sm:flex-row items-center gap-6">
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center shrink-0">
+              <div id="qrcode-container" class="w-40 h-40 flex items-center justify-center bg-white p-2 rounded-lg"></div>
+              <p class="text-[11px] font-medium text-teal-700 mt-2 flex items-center justify-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+                Pratinjau QR Validasi
+              </p>
+            </div>
+
+            <div class="space-y-3 text-center sm:text-left">
+              <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700">
+                Mode Admin • Ekspor QR Anti-Pecah
+              </span>
+              <h3 class="text-lg font-extrabold text-slate-900">Unduh Gambar QR Code (Ultra-HD)</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                Diekspor pada resolusi <strong>1200×1200 px</strong> dengan rendering tajam (<em>imageSmoothingEnabled = false</em>) sehingga tetap jernih dan tidak pecah saat ditempel ke Microsoft Word maupun diekspor ke PDF.
+              </p>
+              <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                <button onclick="downloadQRCode()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                  </svg>
+                  Unduh QR PNG (1200px HD)
+                </button>
+                <button onclick="copyVerifyLink()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                  </svg>
+                  <span id="copy-btn-text">Salin Tautan Validasi</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Tempel QR Code Langsung ke Dokumen PDF -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+          <div class="border-b border-slate-100 pb-3">
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 text-teal-700 mb-1">
+              Fitur Stempel Dokumen Langsung
+            </span>
+            <h3 class="text-base font-extrabold text-slate-900">Tempelkan QR Code Langsung ke File PDF</h3>
+            <p class="text-xs text-slate-500 mt-1">
+              Simpan surat Word Anda menjadi <strong>PDF</strong>, unggah di sini, lalu atur posisi & ukuran QR agar tertanam tajam di area tanda tangan.
             </p>
           </div>
 
-          <div class="space-y-3 text-center sm:text-left">
-            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700">
-              Sertifikat QR Code Dokumen
-            </span>
-            <h3 class="text-lg font-extrabold text-slate-900">Sematkan Kode QR pada Dokumen Anda</h3>
-            <p class="text-xs text-slate-500 leading-relaxed">
-              Unduh gambar QR Code beresolusi tinggi dengan latar belakang putih bersih. Saat dipindai penerima surat, halaman hanya menampilkan status validasi resmi tanpa panel admin.
-            </p>
-            <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-              <button onclick="downloadQRCode()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Pilih File Surat (Format .PDF)</label>
+            <input type="file" id="pdf-upload-input" accept="application/pdf" onchange="handlePdfUpload(event)" class="block w-full text-xs text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 border border-slate-200 rounded-xl p-1.5 cursor-pointer" />
+          </div>
+
+          <!-- Pengaturan Posisi & Pratinjau PDF -->
+          <div id="pdf-editor-controls" class="hidden space-y-4 pt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Halaman Target</label>
+                <select id="pdf-page-select" onchange="renderPdfPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white font-semibold"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Preset Posisi TTD</label>
+                <select id="pdf-preset-pos" onchange="applyPdfPreset()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+                  <option value="bottom-right">Kanan Bawah (Standar TTD)</option>
+                  <option value="bottom-left">Kiri Bawah</option>
+                  <option value="bottom-center">Tengah Bawah</option>
+                  <option value="custom">Geser Manual (Slider)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ukuran QR (<span id="lbl-qr-size">75</span> pt)</label>
+                <input type="range" id="pdf-qr-size" min="45" max="150" value="75" oninput="updatePdfSliders()" class="w-full accent-teal-700 mt-1.5" />
+              </div>
+
+              <div class="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200/70">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Posisi Horizontal X (<span id="lbl-qr-x">75</span>%)</label>
+                  <input type="range" id="pdf-qr-x" min="5" max="90" value="75" oninput="manualSliderChange()" class="w-full accent-teal-700" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Posisi Vertikal Y dari Atas (<span id="lbl-qr-y">78</span>%)</label>
+                  <input type="range" id="pdf-qr-y" min="5" max="92" value="78" oninput="manualSliderChange()" class="w-full accent-teal-700" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Canvas Pratinjau Halaman PDF + Kotak QR -->
+            <div class="bg-slate-200/70 p-3 rounded-xl border border-slate-300 overflow-auto max-h-[480px] flex justify-center">
+              <div class="relative inline-block shadow-md bg-white">
+                <canvas id="pdf-preview-canvas" class="max-w-full h-auto block"></canvas>
+                <div id="pdf-qr-overlay" class="absolute border-2 border-teal-600 bg-white p-0.5 shadow-sm pointer-events-none">
+                  <img id="pdf-qr-overlay-img" src="" alt="QR Overlay" class="w-full h-full object-contain" />
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <p class="text-[11px] text-slate-500">Geser slider X / Y di atas hingga kotak QR tepat berada di kolom tanda tangan.</p>
+              <button type="button" onclick="exportStampedPdf()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
                 </svg>
-                Unduh QR Code (PNG)
-              </button>
-              <button onclick="copyVerifyLink()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-                </svg>
-                <span id="copy-btn-text">Salin Tautan Publik</span>
+                Unduh PDF Bertanda Tangan QR
               </button>
             </div>
           </div>
         </div>
+
       </div>
 
     </div>
@@ -209,9 +300,9 @@
         <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">Input Data Pengesahan Dokumen</h2>
-            <p class="text-xs text-slate-500 mt-1">Data yang disimpan akan otomatis masuk ke riwayat pengesahan & menerbitkan QR Code.</p>
+            <p class="text-xs text-slate-500 mt-1">Data yang disimpan otomatis masuk ke riwayat pengesahan & menerbitkan QR Code.</p>
           </div>
-          <button type="button" onclick="resetFormForNew()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          <button type="button" onclick="resetFormForNew()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
             Reset Form
           </button>
         </div>
@@ -246,7 +337,7 @@
           <div class="pt-2">
             <div class="flex items-center justify-between mb-3">
               <label class="block text-xs font-bold text-slate-700 uppercase">Daftar Penandatangan / Pemaraf *</label>
-              <button type="button" onclick="addSignerField()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold transition">
+              <button type="button" onclick="addSignerField()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold transition cursor-pointer">
                 + Tambah Pejabat
               </button>
             </div>
@@ -256,7 +347,7 @@
           </div>
 
           <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-            <button type="button" onclick="switchMode('verify')" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            <button type="button" onclick="switchMode('verify')" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
               Batal
             </button>
             <button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
@@ -275,7 +366,7 @@
             <h2 class="text-lg font-extrabold text-slate-900">Riwayat Pengesahan Dokumen</h2>
             <p class="text-xs text-slate-500 mt-1">Arsip dokumen yang pernah diterbitkan pada perangkat ini.</p>
           </div>
-          <button type="button" onclick="clearAllHistory()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+          <button type="button" onclick="clearAllHistory()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">
             Hapus Semua Riwayat
           </button>
         </div>
@@ -300,7 +391,7 @@
           </div>
           <h3 class="text-base font-extrabold text-slate-900">Login Administrator</h3>
         </div>
-        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1 cursor-pointer">✕</button>
       </div>
 
       <form onsubmit="handleAdminLogin(event)" class="space-y-4">
@@ -333,7 +424,11 @@
   </footer>
 
   <script>
-    // Kredensial Admin
+    // Konfigurasi PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
     const ADMIN_USER = "Isyaka1290";
     const ADMIN_PASS = "Isyaka1290";
     const SESSION_KEY = "everify_admin_logged_in";
@@ -355,6 +450,9 @@
     };
 
     let hasHashData = false;
+    let uploadedPdfBytes = null;
+    let pdfJsDoc = null;
+    let currentPdfViewport = null;
 
     function isAdminLoggedIn() {
       return sessionStorage.getItem(SESSION_KEY) === "true";
@@ -392,7 +490,6 @@
       refreshAppState();
     }
 
-    // Encoding & Decoding UTF-8 Base64 aman untuk URL
     function encodeData(obj) {
       const cleanObj = {
         title: obj.title,
@@ -429,7 +526,7 @@
       });
     }
 
-    // Manajemen Riwayat Pengesahan (LocalStorage)
+    // Manajemen Riwayat Pengesahan
     function getHistoryList() {
       try {
         const raw = localStorage.getItem(HISTORY_KEY);
@@ -496,7 +593,7 @@
           </div>
           <div class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
             <button onclick="loadHistoryItem('${item.id}', 'verify')" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition cursor-pointer">
-              Lihat Verifikasi & QR
+              Lihat Verifikasi & Tempel QR
             </button>
             <button onclick="loadHistoryItem('${item.id}', 'edit')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer">
               Edit Ulang
@@ -533,7 +630,6 @@
       renderHistoryList();
     }
 
-    // Inisialisasi & Pengaturan Hak Akses Tampilan
     function initApp() {
       const hash = window.location.hash;
       if (hash && hash.startsWith("#v=")) {
@@ -544,14 +640,13 @@
           hasHashData = true;
         }
       }
-
       refreshAppState();
     }
 
     function refreshAppState() {
       const admin = isAdminLoggedIn();
       const navbar = document.getElementById("admin-navbar");
-      const qrCard = document.getElementById("qr-download-card");
+      const adminTools = document.getElementById("admin-tools-section");
       const portalPublic = document.getElementById("view-portal-public");
       const viewVerify = document.getElementById("view-verify");
       const viewEdit = document.getElementById("view-edit");
@@ -560,7 +655,7 @@
 
       if (admin) {
         navbar.classList.remove("hidden");
-        qrCard.classList.remove("hidden");
+        adminTools.classList.remove("hidden");
         portalPublic.classList.add("hidden");
         footerTrigger.classList.add("hidden");
 
@@ -576,18 +671,16 @@
         }
       } else {
         navbar.classList.add("hidden");
-        qrCard.classList.add("hidden");
+        adminTools.classList.add("hidden");
         viewEdit.classList.add("hidden");
         viewHistory.classList.add("hidden");
         footerTrigger.classList.remove("hidden");
 
         if (hasHashData) {
-          // Pengunjung memindai QR Code -> Tampilkan halaman validasi saja
           portalPublic.classList.add("hidden");
           viewVerify.classList.remove("hidden");
           renderVerificationView();
         } else {
-          // Pengunjung membuka URL utama tanpa QR -> Tampilkan portal info & tombol login
           viewVerify.classList.add("hidden");
           portalPublic.classList.remove("hidden");
         }
@@ -604,8 +697,8 @@
       const btnEdit = document.getElementById("btn-tab-edit");
       const btnHistory = document.getElementById("btn-tab-history");
 
-      const activeClass = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition";
-      const inactiveClass = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      const activeClass = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition cursor-pointer";
+      const inactiveClass = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer";
 
       viewVerify.classList.add("hidden");
       viewEdit.classList.add("hidden");
@@ -636,6 +729,9 @@
     }
 
     function renderVerificationView() {
+      // Catat waktu scan real-time saat halaman dibuka
+      document.getElementById("disp-scan-time").textContent = getFormattedWIB();
+
       document.getElementById("disp-title").textContent = currentDoc.title || "-";
       document.getElementById("disp-date").textContent = currentDoc.date || "-";
       document.getElementById("disp-agency").textContent = currentDoc.agency || "-";
@@ -692,6 +788,14 @@
           colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.M
         });
+
+        // Perbarui overlay QR jika PDF sudah diunggah
+        if (pdfJsDoc) {
+          generateHighResQRDataURL().then(dataUrl => {
+            document.getElementById("pdf-qr-overlay-img").src = dataUrl;
+            updatePdfOverlayBox();
+          });
+        }
       }
     }
 
@@ -732,7 +836,7 @@
       row.innerHTML = `
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-bold uppercase text-slate-400">Data Pejabat</span>
-          <button type="button" onclick="removeSignerField(this)" class="text-xs font-bold text-rose-600 hover:underline">Hapus</button>
+          <button type="button" onclick="removeSignerField(this)" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Hapus</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
@@ -786,39 +890,47 @@
       switchMode("verify");
     }
 
-    function downloadQRCode() {
-      const tempDiv = document.createElement("div");
-      const shareUrl = getPublicShareURL();
-      new QRCode(tempDiv, {
-        text: shareUrl,
-        width: 520,
-        height: 520,
-        colorDark: "#000000",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
+    // Generator QR Ultra-HD (1200x1200 px) anti-blur saat dicetak atau diekspor Word -> PDF
+    function generateHighResQRDataURL() {
+      return new Promise((resolve) => {
+        const tempDiv = document.createElement("div");
+        const shareUrl = getPublicShareURL();
+        new QRCode(tempDiv, {
+          text: shareUrl,
+          width: 1080,
+          height: 1080,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+
+        setTimeout(() => {
+          const sourceCanvas = tempDiv.querySelector("canvas");
+          const finalCanvas = document.createElement("canvas");
+          finalCanvas.width = 1200;
+          finalCanvas.height = 1200;
+          const ctx = finalCanvas.getContext("2d");
+          ctx.imageSmoothingEnabled = false;
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, 1200, 1200);
+          if (sourceCanvas) {
+            ctx.drawImage(sourceCanvas, 60, 60, 1080, 1080);
+          }
+          resolve(finalCanvas.toDataURL("image/png"));
+        }, 80);
       });
+    }
 
-      setTimeout(() => {
-        const sourceCanvas = tempDiv.querySelector("canvas");
-        if (!sourceCanvas) return;
-
-        const finalCanvas = document.createElement("canvas");
-        finalCanvas.width = 600;
-        finalCanvas.height = 600;
-        const ctx = finalCanvas.getContext("2d");
-
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, 600, 600);
-        ctx.drawImage(sourceCanvas, 40, 40, 520, 520);
-
-        const link = document.createElement("a");
-        const safeName = (currentDoc.number || currentDoc.title || "dokumen")
-          .replace(/[^a-zA-Z0-9-_]/g, "_")
-          .substring(0, 40);
-        link.download = `QR_Verifikasi_${safeName}.png`;
-        link.href = finalCanvas.toDataURL("image/png");
-        link.click();
-      }, 100);
+    async function downloadQRCode() {
+      const dataUrl = await generateHighResQRDataURL();
+      const link = document.createElement("a");
+      const safeName = (currentDoc.number || currentDoc.title || "dokumen")
+        .replace(/[^a-zA-Z0-9-_]/g, "_")
+        .substring(0, 40);
+      link.download = `QR_Verifikasi_HD_${safeName}.png`;
+      link.href = dataUrl;
+      link.click();
     }
 
     function copyVerifyLink() {
@@ -827,9 +939,146 @@
         const btnText = document.getElementById("copy-btn-text");
         btnText.textContent = "Tautan Disalin!";
         setTimeout(() => {
-          btnText.textContent = "Salin Tautan Publik";
+          btnText.textContent = "Salin Tautan Validasi";
         }, 2000);
       });
+    }
+
+    // ==================== FITUR STEMPEL QR LANGSUNG KE PDF ====================
+    async function handlePdfUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const arrayBuffer = await file.arrayBuffer();
+      uploadedPdfBytes = new Uint8Array(arrayBuffer);
+
+      pdfJsDoc = await pdfjsLib.getDocument({ data: uploadedPdfBytes.slice() }).promise;
+      const pageSelect = document.getElementById("pdf-page-select");
+      pageSelect.innerHTML = "";
+      for (let i = 1; i <= pdfJsDoc.numPages; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `Halaman ${i} dari ${pdfJsDoc.numPages}`;
+        if (i === pdfJsDoc.numPages) opt.selected = true; // Default halaman terakhir (tempat TTD)
+        pageSelect.appendChild(opt);
+      }
+
+      const qrDataUrl = await generateHighResQRDataURL();
+      document.getElementById("pdf-qr-overlay-img").src = qrDataUrl;
+      document.getElementById("pdf-editor-controls").classList.remove("hidden");
+
+      await renderPdfPreview();
+    }
+
+    async function renderPdfPreview() {
+      if (!pdfJsDoc) return;
+      const pageNum = parseInt(document.getElementById("pdf-page-select").value, 10) || 1;
+      const page = await pdfJsDoc.getPage(pageNum);
+
+      const scale = 1.15;
+      currentPdfViewport = page.getViewport({ scale });
+      const canvas = document.getElementById("pdf-preview-canvas");
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = currentPdfViewport.width;
+      canvas.height = currentPdfViewport.height;
+
+      await page.render({ canvasContext: ctx, viewport: currentPdfViewport }).promise;
+      updatePdfOverlayBox();
+    }
+
+    function applyPdfPreset() {
+      const preset = document.getElementById("pdf-preset-pos").value;
+      const xInput = document.getElementById("pdf-qr-x");
+      const yInput = document.getElementById("pdf-qr-y");
+
+      if (preset === "bottom-right") {
+        xInput.value = 74;
+        yInput.value = 78;
+      } else if (preset === "bottom-left") {
+        xInput.value = 12;
+        yInput.value = 78;
+      } else if (preset === "bottom-center") {
+        xInput.value = 44;
+        yInput.value = 78;
+      }
+      updatePdfSliders();
+    }
+
+    function manualSliderChange() {
+      document.getElementById("pdf-preset-pos").value = "custom";
+      updatePdfSliders();
+    }
+
+    function updatePdfSliders() {
+      const sizePt = document.getElementById("pdf-qr-size").value;
+      const xPct = document.getElementById("pdf-qr-x").value;
+      const yPct = document.getElementById("pdf-qr-y").value;
+
+      document.getElementById("lbl-qr-size").textContent = sizePt;
+      document.getElementById("lbl-qr-x").textContent = xPct;
+      document.getElementById("lbl-qr-y").textContent = yPct;
+
+      updatePdfOverlayBox();
+    }
+
+    function updatePdfOverlayBox() {
+      if (!currentPdfViewport) return;
+      const sizePt = parseFloat(document.getElementById("pdf-qr-size").value);
+      const xPct = parseFloat(document.getElementById("pdf-qr-x").value);
+      const yPct = parseFloat(document.getElementById("pdf-qr-y").value);
+
+      // Konversi ukuran point PDF ke rasio tampilan canvas
+      const pdfWidthPt = currentPdfViewport.viewBox[2];
+      const sizeRatio = (sizePt / pdfWidthPt) * 100;
+
+      const overlay = document.getElementById("pdf-qr-overlay");
+      overlay.style.left = `${xPct}%`;
+      overlay.style.top = `${yPct}%`;
+      overlay.style.width = `${sizeRatio}%`;
+      overlay.style.aspectRatio = "1 / 1";
+    }
+
+    async function exportStampedPdf() {
+      if (!uploadedPdfBytes) return;
+
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(uploadedPdfBytes);
+      const qrDataUrl = await generateHighResQRDataURL();
+      const qrImage = await pdfDoc.embedPng(qrDataUrl);
+
+      const pageIndex = (parseInt(document.getElementById("pdf-page-select").value, 10) || 1) - 1;
+      const page = pdfDoc.getPages()[pageIndex];
+      const { width, height } = page.getSize();
+
+      const sizePt = parseFloat(document.getElementById("pdf-qr-size").value);
+      const xPct = parseFloat(document.getElementById("pdf-qr-x").value) / 100;
+      const yPct = parseFloat(document.getElementById("pdf-qr-y").value) / 100;
+
+      // Koordinat PDF berasal dari kiri bawah (0,0)
+      const xPos = xPct * width;
+      const yPos = height - (yPct * height) - sizePt;
+
+      page.drawImage(qrImage, {
+        x: Math.max(0, Math.min(width - sizePt, xPos)),
+        y: Math.max(0, Math.min(height - sizePt, yPos)),
+        width: sizePt,
+        height: sizePt
+      });
+
+      const modifiedPdfBytes = await pdfDoc.save();
+      const blob = new Blob([modifiedPdfBytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+
+      const safeName = (currentDoc.number || currentDoc.title || "dokumen")
+        .replace(/[^a-zA-Z0-9-_]/g, "_")
+        .substring(0, 40);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Dokumen_TTE_${safeName}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
     }
 
     window.addEventListener("DOMContentLoaded", initApp);
