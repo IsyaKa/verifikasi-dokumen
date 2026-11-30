@@ -229,11 +229,14 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Input Data Pengesahan & Stempel Surat</h2>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold text-slate-900">Input Data Pengesahan & Stempel Surat</h2>
+              <span id="form-mode-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-teal-100 text-teal-800">Dokumen Baru</span>
+            </div>
             <p class="text-xs text-slate-500 mt-1">Isi metadata surat secara manual, lalu unggah file PDF (opsional) untuk memposisikan QR langsung di tempat tanda tangan.</p>
           </div>
-          <button type="button" onclick="resetFormForNew()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
-            + Surat Baru
+          <button type="button" onclick="resetFormForNew()" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition cursor-pointer">
+            + Buat Surat Baru
           </button>
         </div>
 
@@ -356,13 +359,13 @@
 
           <!-- TOMBOL SIMPAN UTAMA -->
           <div class="pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-[11px] text-slate-400">Pastikan data pengesahan disimpan agar tercatat di riwayat & tervalidasi saat QR dipindai.</p>
+            <p class="text-[11px] text-slate-400">Setiap penyimpanan dokumen baru otomatis ditambahkan sebagai entri baru di Riwayat.</p>
             <div class="flex items-center gap-2.5 ml-auto">
               <button type="button" onclick="switchMode('verify')" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
                 Lihat Hasil Validasi
               </button>
-              <button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-                Simpan Pengesahan & Terbitkan QR
+              <button type="submit" id="btn-submit-doc" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                Simpan & Terbitkan QR Code
               </button>
             </div>
           </div>
@@ -376,7 +379,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">Riwayat Pengesahan Dokumen</h2>
-            <p class="text-xs text-slate-500 mt-1">Arsip dokumen yang pernah diterbitkan pada perangkat ini.</p>
+            <p class="text-xs text-slate-500 mt-1">Arsip seluruh dokumen yang pernah diterbitkan pada perangkat ini.</p>
           </div>
           <button type="button" onclick="clearAllHistory()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">
             Hapus Semua Riwayat
@@ -547,17 +550,19 @@
     const SESSION_USER_KEY = "everify_active_session_v1";
     const HISTORY_KEY = "everify_doc_history_v1";
 
+    // editingHistoryId = null berarti membuat dokumen baru (tidak menimpa riwayat lama)
+    let editingHistoryId = null;
+
     let currentDoc = {
-      id: "default-1",
-      title: "Surat Keputusan Penetapan Jadwal Kegiatan Tahun 2026",
-      number: "045/SK-INST/XI/2026",
-      date: "30 Nov 2026 15:20:00 [WIB]",
-      agency: "Instansi / Lembaga Penerbit Dokumen",
+      title: "",
+      number: "",
+      date: "",
+      agency: "",
       signers: [
         {
-          name: "NAMA PEJABAT PENANDATANGAN, S.Sos., M.Si.",
+          name: "",
           role: "Penandatangan",
-          signedAt: "30 Nov 2026 15:20:00 [WIB]"
+          signedAt: ""
         }
       ]
     };
@@ -859,6 +864,16 @@
       syncLiveDocFromForm();
     }
 
+    function setSignerNowWIB(btn) {
+      const row = btn.closest(".signer-row");
+      if (!row) return;
+      const input = row.querySelector(".signer-time-input");
+      if (input) {
+        input.value = getFormattedWIB();
+        syncLiveDocFromForm();
+      }
+    }
+
     // ==================== RIWAYAT PENGESAHAN ====================
     function getHistoryList() {
       try {
@@ -872,25 +887,62 @@
     function saveToHistory(docObj) {
       const list = getHistoryList();
       const activeUser = getActiveUser();
-      const entry = {
-        ...docObj,
-        id: docObj.id || "doc-" + Date.now(),
-        createdBy: activeUser ? activeUser.username : "Admin",
-        savedAt: getFormattedWIB()
-      };
-      const existingIdx = list.findIndex(item => item.id === entry.id);
-      if (existingIdx >= 0) {
-        list[existingIdx] = entry;
+
+      if (editingHistoryId) {
+        // Mode edit dokumen lama dari riwayat -> perbarui entri tersebut
+        const existingIdx = list.findIndex(item => item.id === editingHistoryId);
+        if (existingIdx >= 0) {
+          list[existingIdx] = {
+            ...list[existingIdx],
+            ...docObj,
+            id: editingHistoryId,
+            updatedAt: getFormattedWIB()
+          };
+        } else {
+          list.unshift({
+            ...docObj,
+            id: editingHistoryId,
+            createdBy: activeUser ? activeUser.username : "Admin",
+            savedAt: getFormattedWIB()
+          });
+        }
       } else {
+        // Mode dokumen baru -> selalu buat ID unik baru agar tidak menimpa riwayat lama
+        const newUniqueId = "doc-" + Date.now() + "-" + Math.floor(100 + Math.random() * 900);
+        const entry = {
+          ...docObj,
+          id: newUniqueId,
+          createdBy: activeUser ? activeUser.username : "Admin",
+          savedAt: getFormattedWIB()
+        };
         list.unshift(entry);
+        editingHistoryId = newUniqueId;
       }
+
       localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
       updateHistoryBadge();
+      updateFormModeIndicator();
     }
 
     function updateHistoryBadge() {
       const badge = document.getElementById("history-badge-count");
       if (badge) badge.textContent = getHistoryList().length;
+    }
+
+    function updateFormModeIndicator() {
+      const badge = document.getElementById("form-mode-badge");
+      const submitBtn = document.getElementById("btn-submit-doc");
+      if (!badge || !submitBtn) return;
+
+      if (editingHistoryId) {
+        badge.textContent = "Mode Edit Riwayat";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800";
+        submitBtn.textContent = "Perbarui & Terbitkan QR Code";
+      } else {
+        badge.textContent = "Dokumen Baru";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-teal-100 text-teal-800";
+        submitBtn.textContent = "Simpan & Terbitkan QR Code";
+      }
     }
 
     function renderHistoryList() {
@@ -946,7 +998,9 @@
       const list = getHistoryList();
       const found = list.find(item => item.id === id);
       if (!found) return;
-      currentDoc = { ...found };
+      editingHistoryId = found.id;
+      currentDoc = JSON.parse(JSON.stringify(found));
+      updateFormModeIndicator();
       renderVerificationView();
       populateForm();
       switchMode(targetMode);
@@ -956,18 +1010,24 @@
       if (!confirm("Hapus dokumen ini dari riwayat pengesahan?")) return;
       const list = getHistoryList().filter(item => item.id !== id);
       localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      if (editingHistoryId === id) {
+        editingHistoryId = null;
+        updateFormModeIndicator();
+      }
       renderHistoryList();
     }
 
     function clearAllHistory() {
       if (!confirm("Yakin ingin menghapus seluruh riwayat pengesahan dokumen?")) return;
       localStorage.removeItem(HISTORY_KEY);
+      editingHistoryId = null;
+      updateFormModeIndicator();
       renderHistoryList();
     }
 
     // ==================== INISIALISASI & NAVIGASI ====================
     function initApp() {
-      getUsersDB(); // Pastikan akun Super Admin terinisialisasi
+      getUsersDB();
       initQrDragBehavior();
 
       const hash = window.location.hash;
@@ -978,6 +1038,11 @@
           currentDoc = parsed;
           hasHashData = true;
         }
+      } else {
+        // Default waktu saat pertama buka form baru
+        const nowWib = getFormattedWIB();
+        currentDoc.date = nowWib;
+        currentDoc.signers[0].signedAt = nowWib;
       }
       refreshAppState();
     }
@@ -1003,7 +1068,6 @@
         document.getElementById("nav-role-badge").textContent = activeUser.role;
         document.getElementById("self-username-text").textContent = activeUser.username;
 
-        // Tampilkan panel kelola user hanya untuk Super Admin
         const superPanel = document.getElementById("superadmin-user-panel");
         if (activeUser.role === "Super Admin") {
           superPanel.classList.remove("hidden");
@@ -1012,7 +1076,6 @@
           superPanel.classList.add("hidden");
         }
 
-        // Sembunyikan tab Riwayat jika role Operator
         const btnHistory = document.getElementById("btn-tab-history");
         if (activeUser.role === "Operator") {
           btnHistory.classList.add("hidden");
@@ -1021,6 +1084,7 @@
         }
 
         updateHistoryBadge();
+        updateFormModeIndicator();
         renderVerificationView();
         populateForm();
         renderHistoryList();
@@ -1182,41 +1246,45 @@
     }
 
     function resetFormForNew() {
+      // Kosongkan editingHistoryId agar penyimpanan berikutnya membuat entri riwayat baru (tidak menimpa yang lama)
+      editingHistoryId = null;
+      const nowWib = getFormattedWIB();
+      const lastAgency = document.getElementById("inp-agency").value.trim() || currentDoc.agency || "";
+
       currentDoc = {
-        id: "doc-" + Date.now(),
         title: "",
         number: "",
-        date: getFormattedWIB(),
-        agency: currentDoc.agency || "",
-        signers: [{ name: "", role: "Penandatangan", signedAt: getFormattedWIB() }]
+        date: nowWib,
+        agency: lastAgency,
+        signers: [{ name: "", role: "Penandatangan", signedAt: nowWib }]
       };
+
+      clearUploadedPdf();
+      updateFormModeIndicator();
       populateForm();
       refreshLiveQrOverlay();
     }
 
     function syncLiveDocFromForm() {
-      const title = document.getElementById("inp-title").value.trim() || "Dokumen Elektronik";
+      const title = document.getElementById("inp-title").value.trim();
       const number = document.getElementById("inp-number").value.trim();
       const date = document.getElementById("inp-date").value.trim() || getFormattedWIB();
-      const agency = document.getElementById("inp-agency").value.trim() || "-";
+      const agency = document.getElementById("inp-agency").value.trim();
 
       const signers = [];
       document.querySelectorAll(".signer-row").forEach(row => {
         const name = row.querySelector(".signer-name-input").value.trim();
         const role = row.querySelector(".signer-role-input").value;
         const signedAt = row.querySelector(".signer-time-input").value.trim();
-        if (name) {
-          signers.push({ name, role, signedAt });
-        }
+        signers.push({ name, role, signedAt });
       });
 
       currentDoc = {
-        ...currentDoc,
         title,
         number,
         date,
         agency,
-        signers: signers.length > 0 ? signers : [{ name: "Pejabat Penandatangan", role: "Penandatangan", signedAt: date }]
+        signers: signers.length > 0 ? signers : [{ name: "", role: "Penandatangan", signedAt: date }]
       };
       refreshLiveQrOverlay();
     }
@@ -1244,6 +1312,10 @@
           </div>
         </div>
         <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[11px] font-bold text-slate-600 uppercase">Waktu TTE (WIB) *</label>
+            <button type="button" onclick="setSignerNowWIB(this)" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">Waktu Sekarang</button>
+          </div>
           <input type="text" required oninput="syncLiveDocFromForm()" placeholder="Waktu TTE (WIB)" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
       `;
@@ -1263,9 +1335,9 @@
     function saveDocument(e) {
       e.preventDefault();
       syncLiveDocFromForm();
-      const docId = (currentDoc.id && currentDoc.id !== "default-1") ? currentDoc.id : ("doc-" + Date.now());
-      currentDoc.id = docId;
 
+      // Pastikan setiap signer punya nama valid saat disimpan
+      currentDoc.signers = currentDoc.signers.filter(s => s.name.trim() !== "");
       saveToHistory(currentDoc);
       switchMode("verify");
     }
@@ -1324,6 +1396,12 @@
       const file = e.target.files[0];
       if (!file) return;
 
+      // Jika sedang dalam mode edit riwayat lama dan user upload file baru, anggap sebagai surat baru agar riwayat lama tidak tertimpa
+      if (editingHistoryId) {
+        editingHistoryId = null;
+        updateFormModeIndicator();
+      }
+
       syncLiveDocFromForm();
       const arrayBuffer = await file.arrayBuffer();
       uploadedPdfBytes = new Uint8Array(arrayBuffer);
@@ -1349,9 +1427,12 @@
       uploadedPdfBytes = null;
       pdfJsDoc = null;
       currentPdfViewport = null;
-      document.getElementById("pdf-upload-input").value = "";
-      document.getElementById("pdf-editor-controls").classList.add("hidden");
-      document.getElementById("btn-clear-pdf").classList.add("hidden");
+      const fileInp = document.getElementById("pdf-upload-input");
+      if (fileInp) fileInp.value = "";
+      const ctrl = document.getElementById("pdf-editor-controls");
+      if (ctrl) ctrl.classList.add("hidden");
+      const btnClear = document.getElementById("btn-clear-pdf");
+      if (btnClear) btnClear.classList.add("hidden");
     }
 
     async function renderPdfPreview() {
