@@ -74,7 +74,7 @@
 
   <!-- BANNER PERINGATAN JIKA CONFIG FIREBASE BELUM DIISI -->
   <div id="firebase-config-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-center text-xs text-amber-900">
-    ⚠️ <strong>Mode Lokal (Belum Terhubung Cloud):</strong> Silakan isi <code>firebaseConfig</code> pada file <code>index.html</code> agar akun dan riwayat surat sinkron di semua perangkat (HP & Laptop).
+    ⚠️ <strong>Mode Lokal (Belum Terhubung Cloud):</strong> Silakan periksa konfigurasi Firebase atau koneksi internet Anda.
   </div>
 
   <!-- MAIN CONTENT -->
@@ -263,7 +263,7 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase">Tanggal & Waktu (WIB) *</label>
                 <button type="button" onclick="setNowWIB()" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">Waktu Sekarang</button>
               </div>
-              <input type="text" id="inp-date" required oninput="syncLiveDocFromForm()" placeholder="01 Des 2026 08:58:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <input type="text" id="inp-date" required oninput="syncLiveDocFromForm()" placeholder="01 Des 2026 09:17:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
             </div>
           </div>
 
@@ -533,7 +533,7 @@
     }
 
     // =========================================================================
-    // KONFIGURASI FIREBASE FIRESTORE (GANTI DENGAN DATA PROYEK FIREBASE ANDA)
+    // KONFIGURASI FIREBASE FIRESTORE (PROYEK: esign-cc)
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyCLWEPZOv5DWpQAS7ii9AFP98vppTRfKds",
@@ -1541,7 +1541,7 @@
             <label class="block text-[11px] font-bold text-slate-600 uppercase">Waktu TTE (WIB) *</label>
             <button type="button" onclick="setSignerNowWIB(this)" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">Waktu Sekarang</button>
           </div>
-          <input type="text" required oninput="syncLiveDocFromForm()" placeholder="01 Des 2026 08:58:00 [WIB]" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <input type="text" required oninput="syncLiveDocFromForm()" placeholder="01 Des 2026 09:17:00 [WIB]" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
       `;
       container.appendChild(row);
