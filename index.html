@@ -8,6 +8,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Firebase SDK (Compat v10 agar berjalan mulus di file HTML tunggal) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -37,14 +40,15 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased">
 
-  <!-- TOP ADMIN BAR (Hanya muncul setelah Login berhasil) -->
+  <!-- TOP ADMIN BAR -->
   <nav id="admin-navbar" class="hidden bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50">
     <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="cloud-status-dot" title="Status Sinkronisasi Cloud" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
         <div>
           <span id="nav-user-label" class="text-xs font-bold tracking-wide text-white">Isyaka1290</span>
           <span id="nav-role-badge" class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-teal-500/20 text-teal-300 border border-teal-400/30">Super Admin</span>
+          <span id="cloud-status-text" class="ml-1.5 text-[10px] text-emerald-300 hidden sm:inline">• Cloud Sync</span>
         </div>
       </div>
 
@@ -68,10 +72,15 @@
     </div>
   </nav>
 
+  <!-- BANNER PERINGATAN JIKA CONFIG FIREBASE BELUM DIISI -->
+  <div id="firebase-config-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-center text-xs text-amber-900">
+    ⚠️ <strong>Mode Lokal (Belum Terhubung Cloud):</strong> Silakan isi <code>firebaseConfig</code> pada file <code>index.html</code> agar akun dan riwayat surat sinkron di semua perangkat (HP & Laptop).
+  </div>
+
   <!-- MAIN CONTENT -->
   <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 sm:py-10">
 
-    <!-- ==================== VIEW 0: PORTAL PUBLIK (TANPA QR & BELUM LOGIN) ==================== -->
+    <!-- ==================== VIEW 0: PORTAL PUBLIK ==================== -->
     <div id="view-portal-public" class="hidden max-w-2xl mx-auto space-y-6">
       <div class="hero-pattern rounded-2xl p-8 text-white shadow-lg text-center space-y-4">
         <div class="w-14 h-14 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center mx-auto">
@@ -99,10 +108,9 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 1: HALAMAN HASIL VALIDASI (SCAN QR / PRATINJAU) ==================== -->
+    <!-- ==================== VIEW 1: HALAMAN HASIL VALIDASI ==================== -->
     <div id="view-verify" class="hidden max-w-2xl mx-auto space-y-5">
 
-      <!-- Header Banner -->
       <div class="hero-pattern rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
         <div class="flex items-center justify-between mb-6">
           <div class="flex items-center gap-2.5">
@@ -176,19 +184,17 @@
         </div>
       </div>
 
-      <!-- Riwayat Penandatangan (Timeline Vertikal) -->
+      <!-- Riwayat Penandatangan -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Riwayat Pengesahan & Penandatangan</h2>
           <span id="disp-signer-count" class="text-xs font-semibold text-slate-500">1 Penandatangan</span>
         </div>
 
-        <div id="disp-signers-list" class="relative pl-6 border-l-2 border-emerald-200 space-y-6">
-          <!-- Item penandatangan dirender lewat JS -->
-        </div>
+        <div id="disp-signers-list" class="relative pl-6 border-l-2 border-emerald-200 space-y-6"></div>
       </div>
 
-      <!-- KARTU UNDUH QR HD (Hanya muncul saat Admin login, tersembunyi total saat QR di-scan publik) -->
+      <!-- KARTU UNDUH QR HD -->
       <div id="qr-admin-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 card-accent">
         <div class="flex flex-col sm:flex-row items-center gap-6">
           <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center shrink-0">
@@ -201,11 +207,11 @@
 
           <div class="space-y-3 text-center sm:text-left">
             <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700">
-              Tersimpan di Riwayat Pengesahan
+              Tersinkronisasi ke Cloud Riwayat
             </span>
             <h3 class="text-lg font-extrabold text-slate-900">Dokumen Berhasil Diterbitkan</h3>
             <p class="text-xs text-slate-500 leading-relaxed">
-              Unduh gambar QR Ultra-HD (1200×1200 px) di bawah ini, atau buka tab <strong>+ Input Surat</strong> untuk membuat surat baru (formulir sudah dikosongkan otomatis).
+              Unduh gambar QR Ultra-HD (1200×1200 px) di bawah ini, atau buka tab <strong>+ Input Surat</strong> untuk membuat surat baru.
             </p>
             <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
               <button onclick="downloadQRCode()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
@@ -224,7 +230,7 @@
 
     </div>
 
-    <!-- ==================== VIEW 2: INPUT SURAT + UPLOAD & POSISI QR PDF (ADMIN) ==================== -->
+    <!-- ==================== VIEW 2: INPUT SURAT + UPLOAD & POSISI QR PDF ==================== -->
     <div id="view-edit" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
@@ -241,7 +247,6 @@
         </div>
 
         <form id="doc-form" onsubmit="saveDocument(event)" class="space-y-5">
-          <!-- 1. INPUT MANUAL METADATA -->
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Judul / Perihal Dokumen *</label>
             <input type="text" id="inp-title" required oninput="syncLiveDocFromForm()" placeholder="Contoh: Surat Keputusan Penetapan Tim Kerja Tahun 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
@@ -258,7 +263,7 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase">Tanggal & Waktu (WIB) *</label>
                 <button type="button" onclick="setNowWIB()" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">Waktu Sekarang</button>
               </div>
-              <input type="text" id="inp-date" required oninput="syncLiveDocFromForm()" placeholder="30 Nov 2026 18:13:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <input type="text" id="inp-date" required oninput="syncLiveDocFromForm()" placeholder="01 Des 2026 08:58:00 [WIB]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
             </div>
           </div>
 
@@ -275,19 +280,17 @@
                 + Tambah Pejabat
               </button>
             </div>
-            <div id="signers-form-container" class="space-y-3">
-              <!-- Input penandatangan dinamis -->
-            </div>
+            <div id="signers-form-container" class="space-y-3"></div>
           </div>
 
-          <!-- 2. UPLOAD SURAT PDF & POSISIKAN / COPY QR DENGAN KURSOR -->
+          <!-- UPLOAD SURAT PDF & POSISIKAN / COPY QR -->
           <div class="pt-4 border-t border-slate-200 space-y-4">
             <div>
               <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 text-teal-700 mb-1">
                 Opsional • Stempel Dokumen Langsung (Multi-QR)
               </span>
               <h3 class="text-sm font-extrabold text-slate-900">Upload File Surat (.PDF) & Atur / Copy QR Code</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Unggah surat PDF Anda, geser atau perbesar QR dengan kursor, dan gunakan tombol <strong>Copy QR</strong> jika terdapat lebih dari 1 penandatangan.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Unggah surat PDF Anda, geser atau perbesar QR dengan kursor, dan gunakan tombol <strong>+ Copy QR</strong> jika terdapat lebih dari 1 penandatangan.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -297,16 +300,13 @@
               </button>
             </div>
 
-            <!-- Kontrol & Pratinjau Interaktif PDF -->
             <div id="pdf-editor-controls" class="hidden space-y-3 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
-              <!-- Toolbar Halaman, Copy QR & Zoom Dokumen PDF -->
               <div class="flex flex-wrap items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200/80">
                 <div class="flex items-center gap-2">
                   <label class="text-[11px] font-bold text-slate-600 uppercase">Halaman:</label>
                   <select id="pdf-page-select" onchange="renderPdfPreview()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 font-semibold"></select>
                 </div>
 
-                <!-- Tombol Copy / Gandakan QR untuk Multi-Penandatangan -->
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="duplicateSelectedQr()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -316,42 +316,37 @@
                   </button>
                 </div>
 
-                <!-- Kontrol Zoom In / Zoom Out Dokumen PDF -->
                 <div class="flex items-center gap-1.5">
                   <span class="text-[11px] font-bold text-slate-500 uppercase mr-1">Zoom:</span>
-                  <button type="button" onclick="changePdfZoom(-0.2)" title="Perkecil Tampilan Dokumen" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition cursor-pointer">
+                  <button type="button" onclick="changePdfZoom(-0.2)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition cursor-pointer">
                     −
                   </button>
-                  <button type="button" onclick="resetPdfZoom()" title="Reset Zoom 120%" class="px-2.5 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                  <button type="button" onclick="resetPdfZoom()" class="px-2.5 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
                     <span id="lbl-pdf-zoom">120%</span>
                   </button>
-                  <button type="button" onclick="changePdfZoom(0.2)" title="Perbesar Tampilan Dokumen" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition cursor-pointer">
+                  <button type="button" onclick="changePdfZoom(0.2)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition cursor-pointer">
                     +
                   </button>
                 </div>
 
                 <div class="text-[11px] font-semibold text-slate-500">
-                  Ukuran QR Aktif: <strong id="lbl-qr-size" class="text-teal-700">75 pt</strong>
+                  Ukuran QR: <strong id="lbl-qr-size" class="text-teal-700">75 pt</strong>
                 </div>
               </div>
 
-              <!-- Petunjuk Kursor -->
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-teal-900 bg-teal-50/90 px-3.5 py-2 rounded-lg border border-teal-200/80">
-                <span>🖱️ <strong>Geser QR:</strong> Klik & tarik kotak QR • ↘️ <strong>Resize:</strong> Tarik titik sudut kanan bawah (atau <em>scroll</em> mouse) • 📋 <strong>Multi-TTD:</strong> Klik <strong>+ Copy QR</strong> untuk menggandakan QR ke penandatangan ke-2, ke-3, dst.</span>
+                <span>🖱️ <strong>Geser QR:</strong> Klik & tarik kotak QR • ↘️ <strong>Resize:</strong> Tarik titik sudut kanan bawah (atau <em>scroll</em> mouse) • 📋 <strong>Multi-TTD:</strong> Klik <strong>+ Copy QR</strong> untuk penandatangan ke-2, dst.</span>
               </div>
 
-              <!-- Canvas Pratinjau Halaman PDF + Layer Multi-QR Draggable & Resizable -->
               <div class="bg-slate-300/70 p-4 rounded-xl border border-slate-300 overflow-auto max-h-[600px] block text-center">
                 <div id="pdf-canvas-wrapper" class="relative inline-block mx-auto shadow-xl bg-white text-left">
                   <canvas id="pdf-preview-canvas" class="block"></canvas>
-                  <div id="pdf-qr-overlays-layer" class="absolute inset-0 pointer-events-none">
-                    <!-- Kotak-kotak QR interaktif dirender di sini -->
-                  </div>
+                  <div id="pdf-qr-overlays-layer" class="absolute inset-0 pointer-events-none"></div>
                 </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                <p class="text-[11px] text-slate-500">Semua QR yang ditempatkan otomatis tercetak pada PDF & tersimpan ke menu Riwayat.</p>
+                <p class="text-[11px] text-slate-500">Semua QR yang ditempatkan otomatis tercetak pada PDF & arsip.</p>
                 <button type="button" onclick="exportStampedPdf()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -362,9 +357,8 @@
             </div>
           </div>
 
-          <!-- TOMBOL SIMPAN UTAMA -->
           <div class="pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-[11px] text-slate-400">Setelah disimpan, dokumen masuk ke Riwayat, tampil di Hasil Validasi, dan formulir ini kembali kosong.</p>
+            <p class="text-[11px] text-slate-400">Data otomatis tersinkron ke Cloud Firestore agar bisa dibuka dari HP maupun Laptop.</p>
             <div class="flex items-center gap-2.5 ml-auto">
               <button type="submit" id="btn-submit-doc" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                 Simpan & Terbitkan QR Code
@@ -375,33 +369,30 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 3: RIWAYAT INPUT DOKUMEN (ADMIN) ==================== -->
+    <!-- ==================== VIEW 3: RIWAYAT INPUT DOKUMEN ==================== -->
     <div id="view-history" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">Riwayat Pengesahan Dokumen</h2>
-            <p class="text-xs text-slate-500 mt-1">Arsip seluruh dokumen yang pernah diterbitkan pada perangkat ini (tersimpan permanen, tidak tertimpa).</p>
+            <p class="text-xs text-slate-500 mt-1">Arsip seluruh dokumen yang pernah diterbitkan (tersinkron otomatis lintas perangkat via Cloud).</p>
           </div>
           <button type="button" onclick="clearAllHistory()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">
             Hapus Semua Riwayat
           </button>
         </div>
 
-        <div id="history-list-container" class="space-y-3">
-          <!-- Daftar riwayat dirender lewat JS -->
-        </div>
+        <div id="history-list-container" class="space-y-3"></div>
       </div>
     </div>
 
     <!-- ==================== VIEW 4: KELOLA PENGGUNA & RESET PASSWORD ==================== -->
     <div id="view-users" class="hidden space-y-6">
 
-      <!-- 1. Ganti / Reset Password Akun Sendiri -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-5">
         <div class="border-b border-slate-100 pb-4">
           <h2 class="text-lg font-extrabold text-slate-900">Ubah / Reset Password Akun Anda</h2>
-          <p class="text-xs text-slate-500 mt-1">Perbarui password untuk akun yang sedang login (<strong id="self-username-text" class="text-slate-800">-</strong>).</p>
+          <p class="text-xs text-slate-500 mt-1">Perbarui password untuk akun yang sedang login (<strong id="self-username-text" class="text-slate-800">-</strong>). Perubahan langsung berlaku di HP & Laptop.</p>
         </div>
 
         <form onsubmit="handleSelfPasswordChange(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -422,14 +413,13 @@
         <p id="self-pass-msg" class="hidden text-xs font-semibold px-3 py-2 rounded-lg"></p>
       </div>
 
-      <!-- 2. Manajemen Pengguna (HANYA SUPER ADMIN) -->
       <div id="superadmin-user-panel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
         <div class="border-b border-slate-100 pb-4">
           <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800 mb-1">
             Hak Akses Super Admin
           </span>
           <h2 class="text-lg font-extrabold text-slate-900">Tambah & Kelola Pengguna Admin</h2>
-          <p class="text-xs text-slate-500 mt-1">Buat akun admin/operator baru dengan username dan password yang dapat Anda generate otomatis maupun tentukan sendiri.</p>
+          <p class="text-xs text-slate-500 mt-1">Akun yang ditambahkan di sini otomatis dapat digunakan login dari perangkat mana pun.</p>
         </div>
 
         <form onsubmit="handleAddUser(event)" class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
@@ -479,9 +469,7 @@
 
         <div class="space-y-3">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Akun Pengguna Terdaftar</h3>
-          <div id="users-list-container" class="space-y-2.5">
-            <!-- List user dirender lewat JS -->
-          </div>
+          <div id="users-list-container" class="space-y-2.5"></div>
         </div>
       </div>
 
@@ -516,7 +504,7 @@
         <p id="login-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-2 rounded-lg">
           Username atau password salah!
         </p>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+        <button type="submit" id="btn-login-submit" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
           Masuk ke Panel Admin
         </button>
       </form>
@@ -544,13 +532,42 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
+    // =========================================================================
+    // KONFIGURASI FIREBASE FIRESTORE (GANTI DENGAN DATA PROYEK FIREBASE ANDA)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCLWEPZOv5DWpQAS7ii9AFP98vppTRfKds",
+      authDomain: "esign-cc.firebaseapp.com",
+      projectId: "esign-cc",
+      storageBucket: "esign-cc.firebasestorage.app",
+      messagingSenderId: "971708238934",
+      appId: "1:971708238934:web:b65b3351749e003559bff7",
+      measurementId: "G-8LQY6MJY1Q"
+    };
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("GANTI_");
+    let db = null;
+
+    if (isFirebaseConfigured && window.firebase) {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+      } catch (err) {
+        console.error("Gagal inisialisasi Firebase:", err);
+      }
+    }
+
     const MASTER_USER = "Isyaka1290";
     const MASTER_DEFAULT_PASS = "Isyaka1290";
     const USERS_STORAGE_KEY = "everify_users_db_v1";
     const SESSION_USER_KEY = "everify_active_session_v1";
     const HISTORY_KEY = "everify_doc_history_v1";
 
-    // IndexedDB untuk menyimpan file PDF ber-QR tiap riwayat
+    // Cache memori yang selalu disinkronkan secara real-time dengan Firestore
+    let usersCache = [];
+    let historyCache = [];
+
+    // IndexedDB lokal untuk menyimpan file PDF ber-QR berukuran besar
     const PDF_DB_NAME = "everify_cc_pdf_archive_v1";
     const PDF_STORE_NAME = "stamped_pdfs";
 
@@ -558,9 +575,9 @@
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(PDF_DB_NAME, 1);
         req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(PDF_STORE_NAME)) {
-            db.createObjectStore(PDF_STORE_NAME, { keyPath: "id" });
+          const idb = e.target.result;
+          if (!idb.objectStoreNames.contains(PDF_STORE_NAME)) {
+            idb.createObjectStore(PDF_STORE_NAME, { keyPath: "id" });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -570,9 +587,9 @@
 
     async function saveStampedPdfToArchive(id, pdfBytes, fileName) {
       try {
-        const db = await openPdfArchiveDB();
+        const idb = await openPdfArchiveDB();
         return new Promise((resolve, reject) => {
-          const tx = db.transaction(PDF_STORE_NAME, "readwrite");
+          const tx = idb.transaction(PDF_STORE_NAME, "readwrite");
           tx.objectStore(PDF_STORE_NAME).put({ id, pdfBytes, fileName });
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => reject(tx.error);
@@ -584,9 +601,9 @@
 
     async function getStampedPdfFromArchive(id) {
       try {
-        const db = await openPdfArchiveDB();
+        const idb = await openPdfArchiveDB();
         return new Promise((resolve, reject) => {
-          const tx = db.transaction(PDF_STORE_NAME, "readonly");
+          const tx = idb.transaction(PDF_STORE_NAME, "readonly");
           const req = tx.objectStore(PDF_STORE_NAME).get(id);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => reject(req.error);
@@ -598,16 +615,16 @@
 
     async function deleteStampedPdfFromArchive(id) {
       try {
-        const db = await openPdfArchiveDB();
-        const tx = db.transaction(PDF_STORE_NAME, "readwrite");
+        const idb = await openPdfArchiveDB();
+        const tx = idb.transaction(PDF_STORE_NAME, "readwrite");
         tx.objectStore(PDF_STORE_NAME).delete(id);
       } catch (e) {}
     }
 
     async function clearAllStampedPdfsArchive() {
       try {
-        const db = await openPdfArchiveDB();
-        const tx = db.transaction(PDF_STORE_NAME, "readwrite");
+        const idb = await openPdfArchiveDB();
+        const tx = idb.transaction(PDF_STORE_NAME, "readwrite");
         tx.objectStore(PDF_STORE_NAME).clear();
       } catch (e) {}
     }
@@ -631,48 +648,132 @@
     let editingHistoryId = null;
     let hasHashData = false;
 
-    // State Multi-QR untuk penempatan manual di PDF
     let uploadedPdfBytes = null;
     let pdfJsDoc = null;
     let pdfRenderScale = 1.2;
     let currentPdfViewport = null;
     let liveQrDataUrl = "";
-    let qrPlacements = []; // Array of { id, pageNum, x, y, size }
+    let qrPlacements = [];
     let selectedQrId = null;
 
-    // ==================== MANAJEMEN AKUN & ROLE ====================
-    function getUsersDB() {
+    // ==================== SINKRONISASI CLOUD FIRESTORE ====================
+    function getDefaultMasterList() {
+      return [
+        {
+          username: MASTER_USER,
+          password: MASTER_DEFAULT_PASS,
+          fullName: "Administrator Utama",
+          role: "Super Admin",
+          isMaster: true
+        }
+      ];
+    }
+
+    function getLocalUsersFallback() {
       try {
         const raw = localStorage.getItem(USERS_STORAGE_KEY);
-        let users = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(users) || users.length === 0) {
-          users = [
-            {
-              username: MASTER_USER,
-              password: MASTER_DEFAULT_PASS,
-              fullName: "Administrator Utama",
-              role: "Super Admin",
-              isMaster: true
-            }
-          ];
-          localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-        }
-        return users;
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : getDefaultMasterList();
       } catch (e) {
-        return [
-          {
-            username: MASTER_USER,
-            password: MASTER_DEFAULT_PASS,
-            fullName: "Administrator Utama",
-            role: "Super Admin",
-            isMaster: true
-          }
-        ];
+        return getDefaultMasterList();
       }
     }
 
-    function saveUsersDB(users) {
-      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    function getLocalHistoryFallback() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function initCloudSync() {
+      usersCache = getLocalUsersFallback();
+      historyCache = getLocalHistoryFallback();
+
+      if (!db) {
+        document.getElementById("firebase-config-banner").classList.remove("hidden");
+        return;
+      }
+
+      try {
+        // 1. Cek & migrasi awal data akun ke Firestore jika koleksi masih kosong
+        const usersSnap = await db.collection("everify_users").get();
+        if (usersSnap.empty) {
+          const batch = db.batch();
+          usersCache.forEach(u => {
+            batch.set(db.collection("everify_users").doc(u.username), u);
+          });
+          await batch.commit();
+        }
+
+        // 2. Cek & migrasi awal riwayat lokal ke Firestore jika koleksi dokumen masih kosong
+        const docsSnap = await db.collection("everify_documents").get();
+        if (docsSnap.empty && historyCache.length > 0) {
+          const batch = db.batch();
+          historyCache.forEach((docItem, idx) => {
+            const payload = { ...docItem, createdAtMs: Date.now() - idx * 1000 };
+            batch.set(db.collection("everify_documents").doc(docItem.id), payload);
+          });
+          await batch.commit();
+        }
+
+        // 3. Listener Real-Time Daftar Akun Pengguna
+        db.collection("everify_users").onSnapshot((snapshot) => {
+          const list = [];
+          snapshot.forEach(doc => list.push(doc.data()));
+          if (list.length > 0) {
+            usersCache = list;
+            localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersCache));
+            if (getActiveUser()) {
+              renderUsersList();
+            }
+          }
+        });
+
+        // 4. Listener Real-Time Riwayat Dokumen
+        db.collection("everify_documents").orderBy("createdAtMs", "desc").onSnapshot((snapshot) => {
+          const list = [];
+          snapshot.forEach(doc => list.push(doc.data()));
+          historyCache = list;
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(historyCache));
+          updateHistoryBadge();
+          if (getActiveUser()) {
+            renderHistoryList();
+          }
+          if (!hasHashData && historyCache.length > 0 && verifiedDoc.title === "Belum Ada Dokumen Dipilih") {
+            verifiedDoc = JSON.parse(JSON.stringify(historyCache[0]));
+            renderVerificationView();
+          }
+        });
+      } catch (err) {
+        console.error("Kesalahan koneksi Firestore:", err);
+      }
+    }
+
+    function getUsersDB() {
+      return usersCache.length > 0 ? usersCache : getLocalUsersFallback();
+    }
+
+    async function upsertUserToCloud(userObj) {
+      const idx = usersCache.findIndex(u => u.username === userObj.username);
+      if (idx >= 0) usersCache[idx] = userObj;
+      else usersCache.push(userObj);
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersCache));
+
+      if (db) {
+        await db.collection("everify_users").doc(userObj.username).set(userObj);
+      }
+    }
+
+    async function deleteUserFromCloud(username) {
+      usersCache = usersCache.filter(u => u.username !== username);
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersCache));
+
+      if (db) {
+        await db.collection("everify_users").doc(username).delete();
+      }
     }
 
     function getActiveUser() {
@@ -699,13 +800,30 @@
       document.getElementById("login-modal").classList.add("hidden");
     }
 
-    function handleAdminLogin(e) {
+    async function handleAdminLogin(e) {
       e.preventDefault();
       const u = document.getElementById("login-user").value.trim();
       const p = document.getElementById("login-pass").value.trim();
-      const users = getUsersDB();
+      const submitBtn = document.getElementById("btn-login-submit");
+      submitBtn.textContent = "Memeriksa Akun...";
 
+      // Pastikan data terbaru dari Cloud ditarik dulu sebelum mencocokkan password
+      if (db) {
+        try {
+          const snap = await db.collection("everify_users").get();
+          const freshUsers = [];
+          snap.forEach(d => freshUsers.push(d.data()));
+          if (freshUsers.length > 0) {
+            usersCache = freshUsers;
+            localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersCache));
+          }
+        } catch (err) {}
+      }
+
+      submitBtn.textContent = "Masuk ke Panel Admin";
+      const users = getUsersDB();
       const matched = users.find(acc => acc.username.toLowerCase() === u.toLowerCase() && acc.password === p);
+
       if (matched) {
         sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify({ username: matched.username }));
         closeLoginModal();
@@ -722,27 +840,25 @@
       refreshAppState();
     }
 
-    function resetMasterAccountToDefault() {
+    async function resetMasterAccountToDefault() {
       if (!confirm("Pulihkan password akun Super Admin (Isyaka1290) kembali ke password default 'Isyaka1290'?")) return;
       const users = getUsersDB();
-      const idx = users.findIndex(u => u.username === MASTER_USER);
-      if (idx >= 0) {
-        users[idx].password = MASTER_DEFAULT_PASS;
-        users[idx].role = "Super Admin";
-      } else {
-        users.unshift({
-          username: MASTER_USER,
-          password: MASTER_DEFAULT_PASS,
-          fullName: "Administrator Utama",
-          role: "Super Admin",
-          isMaster: true
-        });
-      }
-      saveUsersDB(users);
+      const existing = users.find(u => u.username === MASTER_USER);
+      const updatedMaster = existing
+        ? { ...existing, password: MASTER_DEFAULT_PASS, role: "Super Admin" }
+        : {
+            username: MASTER_USER,
+            password: MASTER_DEFAULT_PASS,
+            fullName: "Administrator Utama",
+            role: "Super Admin",
+            isMaster: true
+          };
+
+      await upsertUserToCloud(updatedMaster);
       alert("Password Super Admin (Isyaka1290) berhasil dipulihkan menjadi: Isyaka1290");
     }
 
-    function handleSelfPasswordChange(e) {
+    async function handleSelfPasswordChange(e) {
       e.preventDefault();
       const activeUser = getActiveUser();
       if (!activeUser) return;
@@ -758,17 +874,12 @@
         return;
       }
 
-      const users = getUsersDB();
-      const idx = users.findIndex(u => u.username === activeUser.username);
-      if (idx >= 0) {
-        users[idx].password = newPass;
-        saveUsersDB(users);
-      }
+      await upsertUserToCloud({ ...activeUser, password: newPass });
 
       document.getElementById("self-new-pass").value = "";
       document.getElementById("self-confirm-pass").value = "";
       msgEl.className = "text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700";
-      msgEl.textContent = `Password untuk akun ${activeUser.username} berhasil diperbarui!`;
+      msgEl.textContent = `Password untuk akun ${activeUser.username} berhasil diperbarui & disinkronkan ke Cloud!`;
       msgEl.classList.remove("hidden");
       renderUsersList();
     }
@@ -789,7 +900,7 @@
       document.getElementById("new-user-password").value = pass;
     }
 
-    function handleAddUser(e) {
+    async function handleAddUser(e) {
       e.preventDefault();
       const activeUser = getActiveUser();
       if (!activeUser || activeUser.role !== "Super Admin") return;
@@ -805,14 +916,13 @@
         return;
       }
 
-      users.push({
+      await upsertUserToCloud({
         username,
         password,
         fullName,
         role,
         isMaster: false
       });
-      saveUsersDB(users);
 
       document.getElementById("new-user-fullname").value = "";
       document.getElementById("new-user-username").value = "";
@@ -820,7 +930,7 @@
       renderUsersList();
     }
 
-    function resetOtherUserPassword(username) {
+    async function resetOtherUserPassword(username) {
       const newPass = prompt(`Masukkan password baru untuk pengguna "${username}" (atau kosongkan untuk generate otomatis):`);
       if (newPass === null) return;
 
@@ -831,19 +941,17 @@
       }
 
       const users = getUsersDB();
-      const idx = users.findIndex(u => u.username === username);
-      if (idx >= 0) {
-        users[idx].password = finalPass;
-        saveUsersDB(users);
+      const target = users.find(u => u.username === username);
+      if (target) {
+        await upsertUserToCloud({ ...target, password: finalPass });
         renderUsersList();
         alert(`Password baru untuk ${username}: ${finalPass}`);
       }
     }
 
-    function deleteUserAccount(username) {
+    async function deleteUserAccount(username) {
       if (!confirm(`Hapus akun pengguna "${username}"?`)) return;
-      const users = getUsersDB().filter(u => u.username !== username);
-      saveUsersDB(users);
+      await deleteUserFromCloud(username);
       renderUsersList();
     }
 
@@ -943,54 +1051,48 @@
       }
     }
 
-    // ==================== RIWAYAT PENGESAHAN & ARSIP PDF ====================
+    // ==================== RIWAYAT PENGESAHAN (CLOUD FIRESTORE) ====================
     function getHistoryList() {
-      try {
-        const raw = localStorage.getItem(HISTORY_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
-      }
+      return historyCache;
     }
 
     async function saveToHistory(docObj, hasPdfFlag) {
-      const list = getHistoryList();
       const activeUser = getActiveUser();
       let recordId = editingHistoryId;
+      let entryPayload = null;
 
       if (editingHistoryId) {
-        const existingIdx = list.findIndex(item => item.id === editingHistoryId);
-        if (existingIdx >= 0) {
-          list[existingIdx] = {
-            ...list[existingIdx],
-            ...JSON.parse(JSON.stringify(docObj)),
-            id: editingHistoryId,
-            hasStampedPdf: hasPdfFlag ? true : list[existingIdx].hasStampedPdf,
-            updatedAt: getFormattedWIB()
-          };
-        } else {
-          list.unshift({
-            ...JSON.parse(JSON.stringify(docObj)),
-            id: editingHistoryId,
-            hasStampedPdf: hasPdfFlag,
-            createdBy: activeUser ? activeUser.username : "Admin",
-            savedAt: getFormattedWIB()
-          });
-        }
+        const existing = historyCache.find(item => item.id === editingHistoryId);
+        entryPayload = {
+          ...(existing || {}),
+          ...JSON.parse(JSON.stringify(docObj)),
+          id: editingHistoryId,
+          hasStampedPdf: hasPdfFlag ? true : (existing ? existing.hasStampedPdf : false),
+          updatedAt: getFormattedWIB(),
+          createdAtMs: existing && existing.createdAtMs ? existing.createdAtMs : Date.now()
+        };
       } else {
         recordId = "doc-" + Date.now() + "-" + Math.floor(1000 + Math.random() * 9000);
-        const entry = {
+        entryPayload = {
           ...JSON.parse(JSON.stringify(docObj)),
           id: recordId,
           hasStampedPdf: hasPdfFlag,
           createdBy: activeUser ? activeUser.username : "Admin",
-          savedAt: getFormattedWIB()
+          savedAt: getFormattedWIB(),
+          createdAtMs: Date.now()
         };
-        list.unshift(entry);
       }
 
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      const idx = historyCache.findIndex(item => item.id === recordId);
+      if (idx >= 0) historyCache[idx] = entryPayload;
+      else historyCache.unshift(entryPayload);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(historyCache));
       updateHistoryBadge();
+
+      if (db) {
+        await db.collection("everify_documents").doc(recordId).set(entryPayload);
+      }
+
       return recordId;
     }
 
@@ -1078,7 +1180,7 @@
     async function downloadHistoryStampedPdf(id) {
       const archived = await getStampedPdfFromArchive(id);
       if (!archived || !archived.pdfBytes) {
-        if (confirm("Dokumen riwayat ini belum memiliki lampiran file PDF. Buka 'Edit / Tempel PDF' sekarang untuk mengunggah dan menempelkan QR?")) {
+        if (confirm("File PDF ber-QR tersimpan di perangkat tempat dokumen diunggah. Buka 'Edit / Tempel PDF' sekarang untuk mengunggah & menempelkan QR pada perangkat ini?")) {
           loadHistoryItem(id, "edit");
         }
         return;
@@ -1113,10 +1215,15 @@
     }
 
     async function deleteHistoryItem(id) {
-      if (!confirm("Hapus dokumen ini dari riwayat pengesahan?")) return;
-      const list = getHistoryList().filter(item => item.id !== id);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      if (!confirm("Hapus dokumen ini dari riwayat pengesahan Cloud?")) return;
+      historyCache = historyCache.filter(item => item.id !== id);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(historyCache));
       await deleteStampedPdfFromArchive(id);
+
+      if (db) {
+        await db.collection("everify_documents").doc(id).delete();
+      }
+
       if (editingHistoryId === id) {
         editingHistoryId = null;
         updateFormModeIndicator();
@@ -1125,18 +1232,29 @@
     }
 
     async function clearAllHistory() {
-      if (!confirm("Yakin ingin menghapus seluruh riwayat pengesahan dokumen?")) return;
+      if (!confirm("Yakin ingin menghapus seluruh riwayat pengesahan dokumen di Cloud?")) return;
+      const oldIds = historyCache.map(item => item.id);
+      historyCache = [];
       localStorage.removeItem(HISTORY_KEY);
       await clearAllStampedPdfsArchive();
+
+      if (db && oldIds.length > 0) {
+        const batch = db.batch();
+        oldIds.forEach(docId => {
+          batch.delete(db.collection("everify_documents").doc(docId));
+        });
+        await batch.commit();
+      }
+
       editingHistoryId = null;
       updateFormModeIndicator();
       renderHistoryList();
     }
 
     // ==================== INISIALISASI & NAVIGASI ====================
-    function initApp() {
-      getUsersDB();
+    async function initApp() {
       initMultiQrInteractiveHandlers();
+      await initCloudSync();
 
       const hash = window.location.hash;
       if (hash && hash.startsWith("#v=")) {
@@ -1343,7 +1461,7 @@
       return div.innerHTML;
     }
 
-    // ==================== FORM KOSONG SEPERTI AWAL LOGIN & SINKRONISASI ====================
+    // ==================== FORM & MULTI-QR PDF ====================
     function populateForm() {
       document.getElementById("inp-title").value = draftFormDoc.title || "";
       document.getElementById("inp-number").value = draftFormDoc.number || "";
@@ -1423,7 +1541,7 @@
             <label class="block text-[11px] font-bold text-slate-600 uppercase">Waktu TTE (WIB) *</label>
             <button type="button" onclick="setSignerNowWIB(this)" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">Waktu Sekarang</button>
           </div>
-          <input type="text" required oninput="syncLiveDocFromForm()" placeholder="30 Nov 2026 18:13:00 [WIB]" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <input type="text" required oninput="syncLiveDocFromForm()" placeholder="01 Des 2026 08:58:00 [WIB]" value="${escapeHtml(defaultTime)}" class="signer-time-input w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
       `;
       container.appendChild(row);
@@ -1439,7 +1557,6 @@
       syncLiveDocFromForm();
     }
 
-    // ==================== MULTI-QR STAMPING PADA PDF ====================
     async function buildStampedPdfBytes(docObj) {
       if (!uploadedPdfBytes) return null;
       const { PDFDocument } = PDFLib;
@@ -1448,7 +1565,6 @@
       const qrImage = await pdfDoc.embedPng(qrDataUrl);
       const pages = pdfDoc.getPages();
 
-      // Gambar setiap kotak QR pada halaman yang sesuai
       qrPlacements.forEach(item => {
         const pageIndex = Math.max(0, Math.min(pages.length - 1, (item.pageNum || 1) - 1));
         const page = pages[pageIndex];
@@ -1500,7 +1616,6 @@
       switchMode("verify");
     }
 
-    // ==================== QR ULTRA-HD & COPY / DRAG / RESIZE PDF ====================
     function generateHighResQRDataURL(docObj) {
       return new Promise((resolve) => {
         const tempDiv = document.createElement("div");
@@ -1572,7 +1687,6 @@
       const firstPage = await pdfJsDoc.getPage(targetPage);
       const unscaledViewport = firstPage.getViewport({ scale: 1 });
 
-      // Inisialisasi 1 kotak QR pertama di halaman tujuan
       const initialId = "qr-" + Date.now();
       qrPlacements = [
         {
@@ -1605,7 +1719,6 @@
       const maxPageHeightPt = currentPdfViewport.height / pdfRenderScale;
 
       const baseSize = source ? source.size : 75;
-      // Geser ke kanan (untuk TTD sebelah kanan) atau sedikit ke bawah jika mentok kanan
       let newX = source ? source.x + baseSize + 40 : 120;
       let newY = source ? source.y : maxPageHeightPt - 150;
 
@@ -1739,7 +1852,7 @@
       const layer = document.getElementById("pdf-qr-overlays-layer");
       if (!layer) return;
 
-      let mode = null; // 'drag' | 'resize'
+      let mode = null;
       let activeItem = null;
       let startClientX = 0;
       let startClientY = 0;
@@ -1833,7 +1946,6 @@
         activeItem = null;
       };
 
-      // Zoom In / Zoom Out ukuran masing-masing QR dengan scroll mouse di atas kotak QR tersebut
       layer.addEventListener("wheel", (e) => {
         const box = e.target.closest(".qr-box-item");
         if (!box || !currentPdfViewport) return;
